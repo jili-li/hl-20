@@ -1,0 +1,6 @@
+/out/
+/models/
+/slprj/
+/*.slxc
+/matlab-probe.log
+/matlab-startup.log

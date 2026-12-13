@@ -1,0 +1,17 @@
+Linux MATLAB R2026a | Exported Simulink R2025a model | 2026-12-13
+2414bc8019fd2270c7ce6e727d0899bf3f2137e8fed6ccc2ba3258f0f1d47d7c  HL20_R2025a/hl20_runway_2025a.slx
+main
+PASS takeoff, 216001 samples
+PASS landing, 48001 samples
+half
+PASS takeoff, 432001 samples
+PASS landing, 96001 samples
+takeoff, 216001 x 59, max absolute difference 0
+landing, 48001 x 59, max absolute difference 0
+Unchanged baseline CSV, main summary max absolute difference 4.36557456851e-11
+half summary max absolute difference 4.36557456851e-11
+PASS exported model comparison
+Flight Monitor update, R2026a Linux:
+Main step comparison covers all 59 pre-existing columns. 3 new clearance columns checked for finite values, nonnegative gaps and zero gap while loaded.
+Landing end CG height 1.2778 m, L/R/N gaps 0/0/0 m.
+Half step summary identical to previous half-step CSV.

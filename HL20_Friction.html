@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HL-20｜从接地到停车，读懂轮胎摩擦力</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:#19364a;background:#f0f4f5;font:16px/1.78 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}main{max-width:1030px;margin:auto;padding:24px}header,section{padding:24px 32px;background:#fff;border:1px solid #dce5e9;border-radius:15px;margin-bottom:16px}header{background:#123245;color:#fff;border:none;padding-top:32px}header p{color:#deedf2}h1{font-size:clamp(24px,4vw,34px);line-height:1.4;margin:8px 0}h2{font-size:22px;margin:0 0 12px;line-height:1.5}h3{font-size:17px;margin:20px 0 6px}h2 span,header small{color:#0b746c;letter-spacing:1px;font-weight:700}header small{color:#85ded1}h2 span{margin-right:12px;font-size:16px}p{margin:8px 0}a{color:#006962;text-underline-offset:4px;overflow-wrap:anywhere}nav{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:18px}nav a{color:#a4efde}aside,.eq,.lab{padding:13px 18px;border-radius:8px;margin:14px 0;background:#eef7f6}aside{background:#fff5df;border-left:4px solid #cf872b}.eq{font-size:18px;color:#104e50;overflow-wrap:anywhere;line-height:1.85}sub,sup{font-size:.74em;line-height:0}.lab{background:#f3f6f9;padding:18px}.lab h3{margin:0 0 12px}.grid{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:20px}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;margin:8px 0;font-size:15px}td,th{padding:9px;border-bottom:1px solid #dce6ea;text-align:left}th{background:#eaf1f4;white-space:nowrap}.num td,.num th{text-align:right;white-space:nowrap}.num td:first-child,.num th:first-child{text-align:left}small,footer{font-size:14px;color:#4a6475}button{padding:6px 11px;cursor:pointer;background:white;color:#114557;border:1px solid #adc3cc;border-radius:7px;font:inherit;font-size:14px}button:hover,button[aria-pressed=true]{background:#106960;color:white}.buttons{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}input{accent-color:#007468;display:block;width:100%;margin:7px 0 18px}label{display:flex;justify-content:space-between;gap:10px}output,b{color:#07665f;font-weight:650}.bar{height:13px;border-radius:20px;background:#dce6ed;margin:5px 0 12px;overflow:hidden}.bar div{height:100%;background:#08796f}.bar .amber{background:#cb7024}.panel{background:#fff;border:1px solid #d8e4ea;border-radius:10px;padding:15px}.value{font-size:27px;line-height:1.6;font-weight:700;color:#0b5e5c}svg{display:block;max-width:100%;height:auto;margin:auto}svg text{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:15px;fill:#244459}code{font-size:.91em;background:#edf3f5;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}details{padding:8px 0}summary{font-weight:650;cursor:pointer;color:#006860}li+li{margin-top:5px}ul,ol{padding-left:22px}footer{text-align:center;margin:10px}section{scroll-margin:12px}.figure{margin:15px auto;background:#f6f9fb;border:1px solid #dee8ee;border-radius:10px;padding:10px}.figure p{font-size:14px;text-align:center;color:#506676}.teal{color:#067269}.orange{color:#a14d0c}
+@media(max-width:700px){main{padding:8px}body{font-size:15px}header,section{padding:17px 14px}.grid{grid-template-columns:1fr;gap:12px}h2{font-size:20px}.lab,.eq{padding:12px}.eq{font-size:16px}td,th{padding:7px;font-size:14px}.figure{padding:4px}}
+@media print{body{background:white;font-size:10pt}main,section,header{padding:4px;margin:0;border:0}header,header p,header small{color:#16354a;background:white}nav,.buttons,input{display:none}.lab,table,tr,.eq,svg,aside{break-inside:avoid}.grid{grid-template-columns:1fr 1fr}h2,h3{break-after:avoid}h2{font-size:15pt;margin-top:15px}.eq,td,th{font-size:10pt}.scroll{overflow:visible}}
+</style></head>
+<body><main>
+<header><small>HL-20　 /　起落架动力学　 /　原理与模型对照</small>
+<h1>从接地到停车，读懂轮胎摩擦力</h1>
+<p>主轮刚落地，刹车指令为零，跑道却给了飞机约 88.93 kN 的向后力。停车后刹车仍保持在 68%，三轮合计的纵向力却只剩约 0.095 kN。为什么？</p>
+<p>看三个量就能理清这件事。轮胎相对跑道怎样运动？保持当前运动需要多大的力？轮胎和制动器最多能提供多大的力？</p>
+<nav><a href="#static">静摩擦</a><a href="#spin">车轮起转</a><a href="#brake">制动和驻车</a><a href="#ellipse">摩擦椭圆</a><a href="#model">代码原理</a><a href="#record">降落实例</a><a href="#refs">数据来源</a></nav></header>
+<section id="static"><h2><span>01</span>静摩擦力究竟有多大？</h2>
+<p>想象把一个箱子放在水平地面上。横向推它 10 N，箱子不动，地面就给它 10 N 的反向摩擦力。把推力减到 3 N，摩擦力也随之减到 3 N。撤掉推力后，如果没有其他水平作用，维持静止所需的摩擦力就是零。</p>
+<div class="eq">静止条件　|F<sub>s</sub>| ≤ μ<sub>s</sub>N<br>最大静摩擦力　F<sub>s,max</sub> = μ<sub>s</sub>N</div>
+<p>这里的 <i>N</i> 是接触面施加的法向力，单位为牛顿。μ<sub>s</sub> 是无量纲静摩擦系数。等号对应临界附着；超过这个上限，就找不到满足静止条件的摩擦力。</p>
+<p>在一维、地面固定且只有一个接触点需要平衡切向外力的例子中，静止时有 <b>F<sub>s</sub> = −F<sub>外</sub></b>。对多轮飞机，还要同时满足整机的力和力矩平衡以及各轮转动平衡。仅凭总重量，无法唯一分配每个轮子的摩擦力。</p>
+<div class="lab"><h3>动手算一算 · 单个接触面的静止试验</h3>
+<div class="grid"><div>
+<label for="normal">法向载荷 N <output id="nv"></output></label><input id="normal" type="range" min="0" max="80" value="43.53" step=".01">
+<label for="mu">静摩擦系数 μₛ <output id="mv"></output></label><input id="mu" type="range" min="0" max="1" value=".78" step=".01">
+<label for="push">外部水平力 <output id="pv"></output></label><input id="push" type="range" min="-60" max="60" value="10" step=".1">
+<div class="buttons"><button data-p="0">撤去外力</button><button data-p="10">向前推</button><button data-p="-45">反向超限</button><button id="crit">临界示例</button></div>
+</div><div class="panel" aria-live="polite"><small>实际静摩擦力</small><div class="value" id="actual"></div><label>所需大小 <output id="needed"></output></label><div class="bar"><div class="amber" id="needbar"></div></div><label>附着上限 <output id="cap"></output></label><div class="bar"><div id="capbar"></div></div><div id="why"></div></div></div>
+<small>向前为正，两个条形图采用相同刻度。这里假设物体没有滚动自由度，只判定能否静止。超限后还需给出滑动速度和动摩擦规律，才能算出滑动摩擦力。</small></div>
+<h3>动摩擦力的方向看相对滑动</h3>
+<p>对已经滑动的一维理想库仑接触，常用近似为 <b>F<sub>k</sub> = −μ<sub>k</sub>N sign(v<sub>rel</sub>)</b>。正向滑动时力向后，反向滑动时力向前。零相对速度处需要另行求解静摩擦，直接代入 sign(0) 会漏掉非零保持力。轮胎的弹性、接触区部分滑动和加载历史会使实际响应更复杂。</p></section>
+<section id="spin"><h2><span>02</span>飞机向前跑，轮胎接地点可以静止吗？</h2>
+<p>可以。把轮心的平移和车轮的旋转叠加就能看清。轮心向前走，车轮底部相对于轮心向后运动。两者恰好抵消时，理想刚性车轮的底部相对跑道瞬时静止。</p>
+<div class="eq">v<sub>rel</sub> = V<sub>x</sub> − R<sub>e</sub>ω</div>
+<p>V<sub>x</sub> 是轮心沿轮胎纵向的速度，R<sub>e</sub> 是受载后的有效半径，ω 是轮速，正方向取前进时的滚动方向。R<sub>e</sub>ω 与 V<sub>x</sub> 都用 m/s。轮心还受到机体转动和支柱运动影响，V<sub>x</sub> 与重心地速可以不同。</p>
+<div class="figure">
+<svg viewBox="0 0 620 248" role="img" aria-label="飞机向右滑跑。轮心平移向右，轮底旋转速度向左。刚接地时平移速度更大，地面对轮胎施加向左摩擦力并带动车轮顺时针起转。">
+<defs><marker id="blue" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#096d90"/></marker><marker id="red" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#b85a17"/></marker><marker id="green" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3 0 6Z" fill="#00806a"/></marker></defs>
+<path d="M20 196H600" stroke="#718692" stroke-width="3"/><circle cx="260" cy="120" r="74" fill="#edf2f4" stroke="#254858" stroke-width="5"/><circle cx="260" cy="120" r="27" fill="white" stroke="#8ba6b6" stroke-width="3"/><circle cx="260" cy="120" r="6" fill="#254858"/>
+<g stroke-width="3.5" fill="none"><path d="M260 120H503" stroke="#096d90" marker-end="url(#blue)"/><path d="M204 52A88 88 0 0 1 346 100" stroke="#00806a" marker-end="url(#green)"/><path d="M260 179H142" stroke="#00806a" marker-end="url(#green)"/><path d="M260 196H52" stroke="#b85a17" marker-end="url(#red)"/><path d="M260 196H385" stroke="#096d90" marker-end="url(#blue)"/></g>
+<text x="360" y="50">车轮起转 ω</text><text x="355" y="106">轮心速度 Vₓ</text><text x="30" y="168">轮底旋转分量 Rₑω</text><text x="40" y="224">地面对轮胎的向后摩擦力</text><text x="333" y="224">轮底相对跑道向前滑动</text>
+</svg><p>主轮刚接地的侧视图。只画纵向运动与摩擦，箭头长度用来说明方向。</p></div>
+<div class="scroll"><table><thead><tr><th>工况</th><th>速度关系</th><th>如何理解纵向力</th></tr></thead><tbody>
+<tr><td>落地起转</td><td>V<sub>x</sub> &gt; R<sub>e</sub>ω</td><td>轮底向前滑，摩擦力向后，使飞机减速，同时让车轮加速旋转。</td></tr>
+<tr><td>理想纯滚动</td><td>V<sub>x</sub> = R<sub>e</sub>ω</td><td>没有纵向相对滑动；静摩擦可为零，也可由所需加速度或力矩决定。</td></tr>
+<tr><td>制动抱死</td><td>V<sub>x</sub> &gt; 0，ω = 0</td><td>轮子停转，飞机仍在滑行。接触面发生滑动，不能按静止驻车计算。</td></tr>
+<tr><td>轮子转得过快</td><td>V<sub>x</sub> &lt; R<sub>e</sub>ω</td><td>轮底趋向向后滑，摩擦可向前。弹性胎面的力可能滞后于速度变化。</td></tr>
+</tbody></table></div>
+<p><b>起转为什么消耗能量？</b> 忽略其他损失，摩擦力对轮心平移做功的功率为 F<sub>x</sub>V<sub>x</sub>，对旋转做功的功率为 −F<sub>x</sub>R<sub>e</sub>ω。两者之和是 F<sub>x</sub>v<sub>rel</sub>。理想纯滚动时总功率为零，滑动时库仑摩擦耗散机械能。弹性轮胎还会暂时储存和释放能量，制动器则把部分转动能转化为热。</p></section>
+<section id="brake"><h2><span>03</span>刹车给的是力矩，跑道给的是力</h2>
+<p>用扳手拧螺母时，力乘以力臂得到力矩。车轮反过来考虑也一样，轮胎处的纵向力通过有效半径产生转动力矩。对正在向前转动的车轮，按上节约定取正方向，有</p>
+<div class="eq">Iω̇ = −R<sub>e</sub>F<sub>x</sub> − T<sub>b</sub> − T<sub>rr</sub></div>
+<p>I 为转动惯量，T<sub>b</sub> 为制动力矩大小，T<sub>rr</sub> 为滚动阻力矩大小。式中 F<sub>x</sub> 是跑道对轮胎的有符号纵向力。主轮刚落地时 F<sub>x</sub> 为负，所以第一项使车轮加速。转速变化快时不能省略 Iω̇。反向滚动时阻力矩方向也要反转。</p>
+<h3>驻车时同时检查两种上限</h3>
+<p>简化为纯纵向、轮心无驱动、忽略滚阻保持力矩的单轮驻车问题。制动器能承受的力矩有限，轮胎与跑道间的附着也有限。可提供的纵向保持力上限取两者中较小者。</p>
+<div class="eq">F<sub>hold,max</sub> = min(μ<sub>s</sub>N, T<sub>b,可用</sub> / R<sub>e</sub>)</div>
+<p>以停车时左主轮为例，轮载 43.527 kN。把模型的峰值系数 0.78 用作静态附着上限的估值，则 μN ≈ 33.95 kN。制动指令 68%，对应可用力矩 0.68 × 13,000 = 8,840 N·m。</p>
+<div class="scroll"><table><thead><tr><th>取值方式</th><th>单轮力矩对应的力</th><th>两主轮合计</th></tr></thead><tbody>
+<tr><td>名义半径 0.400 m</td><td>22.10 kN</td><td>44.20 kN</td></tr>
+<tr><td>扣除 21.76 mm 轮胎压缩，约 0.37824 m</td><td>23.37 kN</td><td>46.74 kN</td></tr>
+</tbody></table></div>
+<p>两种估算都由制动器力矩限制。第二行使用停车状态的轮胎半径，不能直接外推到载荷变化后的工况。前轮没有制动器，仍会产生起转摩擦、侧向力和滚动阻力。计算整机驻车能力时不能把前轮的 μN 直接加到两主轮的制动保持力上。</p>
+<aside><b>5% 坡道举例。</b> 坡度是高差与水平距离之比，故 θ = arctan(0.05)。质量 11,738.98 kg 的飞机，忽略其他沿坡外力，需向上坡提供 mg sin θ ≈ 5.75 kN。若仅由两主轮平均承担，每轮约需 2.88 kN。应再用坡道上的真实轮载、有效半径和可用制动矩逐轮校核。该例是静力估算，随附降落记录使用水平跑道。</aside></section>
+<section id="ellipse"><h2><span>04</span>一边刹车，一边转弯，附着力怎样分配？</h2>
+<p>把每个轮胎能提供的纵向和侧向力画在一张图上。横轴表示纵向力，纵轴表示侧向力。轮胎允许的力组合在椭圆内部或边界上。沿任一方向用得越多，另一方向可用的余量就越小。</p>
+<div class="eq">(F<sub>x</sub> / A)² + (F<sub>y</sub> / B)² ≤ 1<br>A = μ<sub>x</sub> N d，　B = μ<sub>y</sub> N d</div>
+<p>A、B 分别是当前纵向和侧向的力上限。d 是联合滑移造成的附着衰减。若侧向力必须保持为 B 的 60%，那么纵向最多还可使用 A 的 √(1−0.6²) = 80%。若同时提出超限要求，当前模型会把两个方向的试算力按相同比例缩小。</p>
+<div class="lab"><h3>试一试 · 单轮的力能否同时实现？</h3>
+<div class="grid"><div>
+<label for="fx">纵向试算力 <output id="xv"></output></label><input type="range" id="fx" min="-45" max="45" value="-30" step=".5">
+<label for="fy">侧向试算力 <output id="yv"></output></label><input type="range" id="fy" min="-45" max="45" value="22" step=".5">
+<label for="slip">联合滑移量 s <output id="sv"></output></label><input type="range" id="slip" min="0" max="1" value="0" step=".01">
+<div class="buttons"><button id="straight">仅纵向</button><button id="turn">叠加侧向</button><button id="skid">大滑移</button></div>
+<small>固定轮载 43.53 kN，μₓ = 0.78，μᵧ = 0.72。这里单独演示限幅算子，试算力与滑移量独立输入，未模拟整机运动。</small></div>
+<div><svg id="ellipsepic" viewBox="0 0 400 390" role="img" aria-label="纵向和侧向试算力如何投影到附着椭圆内">
+<ellipse cx="200" cy="195" rx="115.44" ry="106.56" fill="none" stroke="#8397a6" stroke-dasharray="5 5" stroke-width="1.5"/>
+<ellipse id="boundary" cx="200" cy="195" rx="115.44" ry="106.56" fill="#08786d13" stroke="#08786d" stroke-width="2.6"/>
+<path d="M27 195H373M200 22V365" stroke="#617e8a"/><path d="M365 191L373 195 365 199M196 30L200 22 204 30" fill="none" stroke="#617e8a"/>
+<g text-anchor="middle"><text x="64" y="216">−40</text><text x="336" y="216">40</text><text x="179" y="64">40</text><text x="179" y="336">−40</text><text x="338" y="181">Fₓ / kN</text><text x="240" y="29">Fᵧ / kN</text></g>
+<line id="wantline" x1="200" y1="195" x2="98" y2="120.2" stroke="#bf5a19" stroke-width="2" stroke-dasharray="4 3"/>
+<line id="getline" x1="200" y1="195" x2="109" y2="128" stroke="#08786d" stroke-width="3"/>
+<circle id="want" cx="98" cy="120.2" r="8" stroke="#b95715" stroke-width="3" fill="none"/><circle id="get" cx="109" cy="128" r="5" fill="#08786d"/>
+</svg><center><small><span class="orange">○ 试算力</span>　<span class="teal">● 输出力</span>　虚线为无衰减边界</small></center></div></div>
+<div class="panel" aria-live="polite" id="explain"></div></div>
+<p>附着椭圆描述轮胎接触面的上限，不包含制动器力矩约束。图上一个点落在椭圆内，只说明接触面允许这种组合，并不保证当前操纵指令能产生这组力。</p></section>
+<section id="model"><h2><span>05</span>在 HL-20 模型里，每个仿真步怎么算？</h2>
+<p>前面的库仑模型适用于解释附着约束。工程里的 <code>landingGearStep.m</code> 采用弹性胎面状态和连续的滑移衰减，每一步都从上一时刻的受力状态继续计算。以下按实际代码的计算顺序展开。</p>
+<h3>第一步　算轮载和受载半径</h3>
+<p>胎面压入量 δ 与压入速度 δ̇ 产生法向力。以压入为正，当前轮胎模型写作</p>
+<div class="eq">N = max(0, k<sub>t</sub>δ + c<sub>t</sub> min(δ / 0.005, 1) δ̇)<br>R<sub>e</sub> = max(R − δ, 0.65 R)</div>
+<p>δ 以米计，前 5 mm 内阻尼逐渐接入。法向力不能为负。摩擦上限用接地点的 <code>tireLoad</code> 计算；传到机体的 <code>normalToBody</code> 还与轮组垂向加速度有关。轮胎离地、N 为零时，切向力也会清零。</p>
+<h3>第二步　衡量相对运动</h3>
+<div class="eq">U = max(|V<sub>x</sub>|, |R<sub>e</sub>ω|)<br>κ = (V<sub>x</sub> − R<sub>e</sub>ω) / max(U, 0.25)<br>α = atan2(V<sub>y</sub>, max(|V<sub>x</sub>|, 0.25))<br>s = √(κ² + sin²α)</div>
+<p>V<sub>y</sub> 为轮心侧向速度，α 为侧偏角，κ 为纵向滑移率。分母的 0.25 m/s 下限防止接近静止时除零或放大噪声。因此极低速下的 κ 不宜按常规车速百分比解释。本模型向前制动时通常 κ &gt; 0，其他软件可能采用相反符号。</p>
+<h3>第三步　从胎面变形更新试算力</h3>
+<div class="eq">F<sub>x</sub><sup>*</sup> = (F<sub>x,旧</sub> − Δt K<sub>x</sub> v<sub>rel</sub>) / (1 + Δt U / L)<br>F<sub>y</sub><sup>*</sup> = (F<sub>y,旧</sub> − Δt K<sub>y</sub> V<sub>y</sub>) / (1 + Δt U / L)</div>
+<p>旧力由上一步的胎面力向量投影到当前轮胎方向得到。速度乘步长是位移，位移乘刚度是力。分母表示车轮向前滚动时，接触区旧变形会逐步释放。L 是松弛长度，U 越大，这个过程越快。</p>
+<ul><li><b>完全静止。</b> 当 U、v<sub>rel</sub>、V<sub>y</sub> 都是零，试算力保留旧值。只要轮载足够且未超限，胎面能维持已建立的力。若从零力启动，需要微小变形才能建立新的保持力。</li>
+<li><b>持续滚动。</b> 当 U &gt; 0 且 v<sub>rel</sub> = 0 时，纵向旧力会随滚动衰减。该模型用微小滑移建立持续的切向力，与理想刚性无滑动约束有区别。</li>
+<li><b>近似稳态。</b> 方向、速度稳定、U ≥ 0.25 m/s 且未触及附着上限时，令新旧力相等，得 F<sub>x</sub> ≈ −K<sub>x</sub>Lκ。20 s 时左主轮 κ ≈ 0.03925，代入 1.5×10⁶ N/m 和 0.40 m，得到 −23.55 kN，与记录一致。</li></ul>
+<h3>第四步　衰减附着，执行椭圆限幅</h3>
+<div class="eq">d = 0.68 + 0.32 exp[−(s / 0.18)²]<br>q = √[(F<sub>x</sub><sup>*</sup>/A)² + (F<sub>y</sub><sup>*</sup>/B)²]<br>(F<sub>x</sub>, F<sub>y</sub>) = (F<sub>x</sub><sup>*</sup>, F<sub>y</sub><sup>*</sup>) / max(1, q)</div>
+<p>q ≤ 1 时保留试算力；q &gt; 1 时沿原方向缩到边界。某一方向的上限为零时，程序先将该方向试算力清零，再用极小正数保护分母。限幅后的力写回状态，避免超限变形不断积累。</p>
+<aside><b>不要混淆两个 0.68。</b> 衰减公式里的 0.68 是大滑移与峰值附着的比值，纵向大滑移系数约为 0.78 × 0.68 = 0.5304。驾驶逻辑中的 0.68 是制动指令占比。两者数值碰巧相同，作用不同。</aside>
+<h3>第五步　更新轮速，处理正转、反转与停车</h3>
+<div class="eq">ω<sub>自由</sub> = ω − Δt R<sub>e</sub>F<sub>x</sub> / I<br>Δω = Δt (u<sub>b</sub>T<sub>max</sub> + c<sub>rr</sub>NR<sub>e</sub>) / I<br>ω<sub>新</sub> = sign(ω<sub>自由</sub>) max(|ω<sub>自由</sub>| − Δω, 0)</div>
+<p>u<sub>b</sub> 为限幅到 0～1 的制动指令。制动器和滚动阻力都削减转速幅值，单靠这一步不会把轮子从正转制动到反转。胎面力和整机平移仍有独立状态，所以轮速为零时飞机仍可能移动。</p>
+<details><summary>查看轮胎参数和变量对应关系</summary>
+<div class="scroll"><table class="num"><thead><tr><th>参数</th><th>左、右主轮各自</th><th>前轮</th><th>参数行</th></tr></thead><tbody>
+<tr><td>名义半径 R / m</td><td>0.40</td><td>0.32</td><td>7</td></tr>
+<tr><td>转动惯量 I / kg·m²</td><td>4</td><td>2</td><td>9</td></tr>
+<tr><td>垂向刚度 / kN·m⁻¹</td><td>2,000</td><td>1,500</td><td>16</td></tr>
+<tr><td>垂向阻尼 / N·s·m⁻¹</td><td>3,000</td><td>2,200</td><td>17</td></tr>
+<tr><td>纵向刚度 Kₓ / kN·m⁻¹</td><td>1,500</td><td>1,000</td><td>18</td></tr>
+<tr><td>侧向刚度 Kᵧ / kN·m⁻¹</td><td>1,000</td><td>800</td><td>19</td></tr>
+<tr><td>松弛长度 L / m</td><td>0.40</td><td>0.34</td><td>20</td></tr>
+<tr><td>滚动阻力系数</td><td>0.012</td><td>0.014</td><td>21</td></tr>
+<tr><td>最大制动力矩 / N·m</td><td>13,000</td><td>0</td><td>22</td></tr>
+<tr><td>大滑移附着比 / 衰减尺度</td><td>0.68 / 0.18</td><td>0.68 / 0.18</td><td>23 / 24</td></tr>
+</tbody></table></div><p>轮序为左主、右主、前轮。模型工作区 <code>lgGrip</code> 给出 μₓ = 0.78、μᵧ = 0.72，<code>lgStep</code> 为 1/1200 s。以上均为该仿真工况的参数。</p></details></section>
+<section id="record"><h2><span>06</span>回到降落记录，解释三个看似矛盾的现象</h2>
+<p>以下数据来自本次 HL-20 水平干跑道仿真。纵向取前进方向为正。三轮合力只包括轮胎对飞机的地面纵向作用，未加上气动阻力与发动机推力。</p>
+<div class="scroll"><table class="num"><thead><tr><th>时刻 / s</th><th>制动指令</th><th>左主轮载 / kN</th><th>左主轮 κ</th><th>左主轮 Fₓ / kN</th><th>三轮纵向合力 / kN</th></tr></thead><tbody>
+<tr><td>6.1200</td><td>0%</td><td>0.48</td><td>1.0000</td><td>−0.25</td><td>−0.25</td></tr>
+<tr><td>6.2233</td><td>0%</td><td>62.72</td><td>0.0742</td><td>−45.48</td><td>−88.93</td></tr>
+<tr><td>7.5633</td><td>30.09%</td><td>65.57</td><td>0.0185</td><td>−11.05</td><td>−53.23</td></tr>
+<tr><td>20.0000</td><td>68%</td><td>38.19</td><td>0.0393</td><td>−23.55</td><td>−47.59</td></tr>
+<tr><td>30.7250</td><td>68%</td><td>35.72</td><td>0.0152</td><td>−23.46</td><td>−47.42</td></tr>
+<tr><td>40.0000</td><td>68%</td><td>43.53</td><td>−0.0002</td><td>≈ 0</td><td>−0.095</td></tr>
+</tbody></table></div>
+<h3>为什么不踩刹车也有大摩擦力？</h3>
+<p>6.1200 s 左主轮刚接地，轮速接近零，滑移率已接近 1，但轮载只有 0.48 kN，附着上限很低。约 0.103 s 后，轮载升至 62.72 kN，胎面变形已经积累，摩擦力使车轮加速到约 271 rad/s。此时两主轮共同产生约 88.93 kN 的向后力。滑移率最大与摩擦力最大出现在不同时刻。</p>
+<h3>为什么没装刹车的前轮也能产生向后力？</h3>
+<p>前轮于 7.4358 s 开始承重，7.5633 s 时前轮纵向力约 −31.12 kN。此时前轮还在加速旋转，跑道通过摩擦力给它提供起转力矩。到 20 s 时，前轮的纵向力已降至约 −0.49 kN。</p>
+<h3>为什么刹车保持在 68%，停车后实际纵向力却很小？</h3>
+<p>当飞机几乎静止，轮胎只需平衡很小的剩余切向作用。制动指令提供可用力矩，程序把它用于抵抗转动趋势。40 s 时三轮法向载荷合计 114.91 kN，轮胎间隙全部为零；纵向合力仅约 −95 N。法向承重和切向保持力是两个独立观察量。</p>
+<aside><b>第一次低速并不保证已停稳。</b> 30.725 s 地速首次低于 0.1 m/s，约 30.852 s 出现 0.226 m/s 的短暂反向速度。约 32.199 s 以后地速持续低于 0.1 m/s。胎面储能释放是一个可能机制，仅凭这条轨迹不能确定原因。要区分胎面弹性、支柱耦合和离散步长影响，应分别修改一个参数并比较反向速度和位移。</aside>
+</section>
+<section id="refs"><h2><span>07</span>从哪里复核？</h2>
+<ul>
+<li><a href="gear/landingGearStep.m">轮胎动力学源码</a>　按 <code>relativeSpeed</code>、<code>trial</code>、<code>gripDecay</code>、<code>demand</code>、<code>freeSpin</code> 的顺序阅读。</li>
+<li><a href="gear/hl20GearParameters.m">三轮参数表</a> · <a href="gear/hl20Reaction.m">制动分配</a> · <a href="gear/hl20Pilot.m">驾驶指令</a>　两个主轮接收制动，前轮指令为零。</li>
+<li><a href="HL20_Landing_Forces.html">交互受力曲线</a> · <a href="HL20_Landing_Forces.zip">完整降落 CSV</a> · <a href="HL20_R2025a/FlightMonitor.html">起降回放</a>　使用 <code>LeftLoad_N</code>、<code>LeftLong_N</code>、<code>LeftSlip</code>、<code>LeftSpin_radps</code> 和 <code>GroundForward_N</code> 核对表格。数据共 48,001 行，个别数值按显示精度取舍。</li>
+</ul>
+<p><small>适用范围为本工程的 HL-20 仿真与基础摩擦力学。轮胎和制动参数采用工程估值，未通过实机试验标定。示例中的附着上限和制动距离不能直接用于真实飞机运行决策。</small></p></section>
+<footer>本页的文字、示意图和计算器均可离线使用。工程文件链接以本页所在目录为基准。</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id),num=id=>Number(el(id).value),show=(id,v)=>el(id).textContent=v;
+const kn=x=>(Math.abs(x)<.005?0:x).toFixed(2)+' kN';
+function stat(){
+ let N=num('normal'),mu=num('mu'),P=num('push'),C=N*mu,w=Math.abs(P),over=w>C+1e-9;
+ show('nv',kn(N));show('mv',mu.toFixed(2));show('pv',kn(P));show('needed',kn(w));show('cap',kn(C));
+ el('needbar').style.width=w/80*100+'%';el('capbar').style.width=C/80*100+'%';
+ show('actual',over?'无法保持静止':kn(-P));
+ show('why',over?'所需力超出上限 '+kn(w-C)+'。应切换到滑动问题。':N===0?'没有法向载荷，接触面不能提供摩擦力。':C===0?'没有可用附着力。':Math.abs(C-w)<1e-9?'刚好达到静摩擦上限，再加力就会滑动。':w===0?'当前没有需要平衡的外力，因此静摩擦力为零。':'静摩擦力与外力等大反向，剩余余量 '+kn(C-w)+'。')
+}
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{el('push').value=b.dataset.p;stat()});
+el('crit').onclick=()=>{el('normal').value=40;el('mu').value=.75;el('push').value=30;stat()};
+function ellipse(){
+ const x=num('fx'),y=num('fy'),s=num('slip'),d=.68+.32*Math.exp(-((s/.18)**2)),a=43.53*.78*d,b=43.53*.72*d;
+ const q=Math.hypot(x/a,y/b),scale=1/Math.max(1,q);
+ show('xv',kn(x));show('yv',kn(y));show('sv',s.toFixed(2));
+ el('boundary').setAttribute('rx',3.4*a);el('boundary').setAttribute('ry',3.4*b);
+ for(let [id,f] of [['want',1],['get',scale]]){
+  let X=200+3.4*x*f,Y=195-3.4*y*f;
+  el(id).setAttribute('cx',X);el(id).setAttribute('cy',Y);
+  el(id+'line').setAttribute('x2',X);el(id+'line').setAttribute('y2',Y)
+ }
+ show('explain','纵向上限 '+kn(a)+'，侧向上限 '+kn(b)+'。试算力的椭圆利用率为 '+(q*100).toFixed(1)+'%。'+(q>1?'两项同比缩至原值的 '+(scale*100).toFixed(1)+'%。':'试算力在允许范围内。')+'输出 Fₓ = '+kn(x*scale)+'，Fᵧ = '+kn(y*scale)+'。')
+}
+for(let id of ['normal','mu','push'])el(id).oninput=stat;
+for(let id of ['fx','fy','slip'])el(id).oninput=ellipse;
+for(let [id,x,y,s] of [['straight',-30,0,0],['turn',-30,22,0],['skid',-30,22,1]])el(id).onclick=()=>{el('fx').value=x;el('fy').value=y;el('slip').value=s;ellipse()};
+stat();ellipse();
+</script></body></html>

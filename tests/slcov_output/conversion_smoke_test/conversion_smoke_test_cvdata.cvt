@@ -1,0 +1,272 @@
+CV_Database {
+  modelcov {
+    id			    1
+    name		    "conversion_smoke_test@(R2026a)"
+    unmangledName	    "conversion_smoke_test"
+    dbVersion		    "(R2026a)"
+    canHarnessMapBackToOwner 1
+    refModelcovIds	    [1]
+    topModelcovId	    [1]
+    rootTree		    [0 2 0 0]
+    blockTypes		    [5]
+  }
+  root {
+    id			    2
+    modelcov		    1
+    topSlsf		    6
+    firstTest		    3
+    treeNode		    [1 0 0 0]
+    checksum		    [3105776520 4276716018 3667742702 1199342353]
+    structuralChecksum	    [1033448273 1519339579 1792575963 3114122991]
+    metricChecksum	    [0 0 0 0 3644805234 49241932 1008579184 112828770 0 0 0 0]
+    dataSize		    [10 0 0 0 2 0 0]
+    runningTotal	    3
+  }
+  testdata {
+    id			    3
+    modelcov		    1
+    simMode		    9
+    uniqueId		    "d9a97474-aaee-446f-a4a5-2832949b0667"
+    linkNode		    [2 0 0]
+    type		    DLGENABLED_TST
+    settings		    [1 1 0 1 0 0 0]
+    modelVersion	    "1.1"
+    creator		    "wolf"
+    lastModifiedDate	    "Sun Dec 06 10:00:36 2026"
+    blockReductionStatus    "forcedOff"
+    defaultParameterBehavior "Inlined"
+    dbVersion		    "(R2026a)"
+    dbversionToRestore	    "(R2026a)"
+    conditionallyExecuteInputs 1
+    startTime		    740322.4173787186
+    stopTime		    740322.4173846336
+    simStopTime		    0.4
+    data {
+      decision		      "100 M10x1[4 0 4 0 4 0 1 3 4 1]"
+    }
+    testobjectives	    [0 0 0 0 0 0 0 0 0 0 0 0 0 4]
+    mcdcMode		    1
+    mldref_enable	    "on"
+    covExternalEMLEnable    1
+    forceBlockReductionOff  1
+    covBoundaryRelTol	    0.01
+    covBoundaryAbsTol	    1e-05
+    covSFcnEnable	    1
+  }
+  metricdata {
+    id			    4
+    metricenumValue	    14
+    metricName		    "cvmetric_Structural_block"
+    size		    7
+    data {
+      rawdata		      "100 M7x1[1 0 1 0 1 0 5]"
+    }
+  }
+  typename {
+    id			    5
+    type		    "Saturate"
+  }
+  slsfobj {
+    id			    6
+    name		    "conversion_smoke_test"
+    origin		    SIMULINK_OBJ
+    modelcov		    1
+    treeNode		    [0 7 0 0]
+    metricFlags		    24657
+    metrics		    [8 9 10 11 12]
+    cvChecksum {
+      u1		      3105776520
+      u2		      4276716018
+      u3		      3667742702
+      u4		      1199342353
+    }
+    cvStructuralChecksum    [1033448273 1519339579 1792575963 3114122991]
+    cvMetricChecksum	    [3644805234 49241932 1008579184 112828770 0 0 0 0]
+  }
+  slsfobj {
+    id			    7
+    name		    "Clamp"
+    SID			    "2"
+    origin		    SIMULINK_OBJ
+    slBlckType		    5
+    modelcov		    1
+    treeNode		    [6 0 0 0]
+    metricFlags		    24657
+    metrics		    [13 14 15 16 17]
+    cvChecksum {
+      u1		      3319133887
+      u2		      400912347
+      u3		      3123764551
+      u4		      1755489788
+    }
+    cvStructuralChecksum    [588220820 790742947 417322939 2871580564]
+    cvMetricChecksum	    [3235007991 33605393 3723469912 1345545369 0 0 0 0]
+  }
+  metric {
+    id			    8
+    dataIdx		    [0 -1]
+    justifiedDataIdx	    [1 0]
+    dataCnt		    [4 0 -1 -1]
+    dataWidth		    11
+  }
+  metric {
+    id			    9
+  }
+  metric {
+    id			    10
+    dataCnt		    [3 1 0 0]
+  }
+  metric {
+    id			    11
+  }
+  metric {
+    id			    12
+    dataIdx		    [0 -1]
+    justifiedDataIdx	    [1 0]
+    dataCnt		    [1 0 -1 -1]
+    dataWidth		    8
+  }
+  metric {
+    id			    13
+    baseObjs		    [18 19]
+    dataIdx		    [4 2]
+    justifiedDataIdx	    [5 3]
+    dataCnt		    [4 4 -1 -1]
+    dataWidth		    9
+  }
+  sigranger {
+    id			    14
+    modelcov		    1
+    slsfobj		    7
+    cov			    [0 1 1 1 0]
+  }
+  metric {
+    id			    15
+    dataCnt		    [2 2 0 0]
+  }
+  metric {
+    id			    16
+    baseObjs		    [26 27]
+  }
+  metric {
+    id			    17
+    baseObjs		    [34]
+    dataIdx		    [4 2]
+    justifiedDataIdx	    [5 3]
+    dataCnt		    [1 1 -1 -1]
+    dataWidth		    6
+  }
+  decision {
+    id			    18
+    modelcov		    1
+    slsfobj		    7
+    descriptor		    20
+    outMsgs		    [21 22]
+    dc			    [2 0 6 0]
+  }
+  decision {
+    id			    19
+    modelcov		    1
+    slsfobj		    7
+    index		    1
+    descriptor		    23
+    outMsgs		    [24 25]
+    dc			    [2 0 8 0]
+  }
+  message {
+    id			    20
+    keyNum		    70
+    txtParams		    ">="
+    startChar		    -1
+  }
+  message {
+    id			    21
+    keyNum		    159
+    startChar		    -1
+  }
+  message {
+    id			    22
+    keyNum		    158
+    startChar		    -1
+  }
+  message {
+    id			    23
+    keyNum		    74
+    txtParams		    ">"
+    startChar		    -1
+  }
+  message {
+    id			    24
+    keyNum		    159
+    startChar		    -1
+  }
+  message {
+    id			    25
+    keyNum		    158
+    startChar		    -1
+  }
+  decision {
+    id			    26
+    modelcov		    1
+    slsfobj		    7
+    relopChkExprIdx	    -1
+    descriptor		    28
+    outMsgs		    [29 30]
+    dc			    [2 0 0 0]
+  }
+  decision {
+    id			    27
+    modelcov		    1
+    slsfobj		    7
+    relopChkExprIdx	    -1
+    descriptor		    31
+    outMsgs		    [32 33]
+    dc			    [2 0 0 0]
+  }
+  message {
+    id			    28
+    keyNum		    70
+    txtParams		    "-"
+    startChar		    -1
+  }
+  message {
+    id			    29
+    keyNum		    35
+    startChar		    -1
+  }
+  message {
+    id			    30
+    keyNum		    42
+    startChar		    -1
+  }
+  message {
+    id			    31
+    keyNum		    74
+    txtParams		    "-"
+    startChar		    -1
+  }
+  message {
+    id			    32
+    keyNum		    36
+    startChar		    -1
+  }
+  message {
+    id			    33
+    keyNum		    41
+    startChar		    -1
+  }
+  decision {
+    id			    34
+    modelcov		    1
+    slsfobj		    7
+    relopChkExprIdx	    -1
+    descriptor		    35
+    dc			    [1 0 6 0]
+  }
+  message {
+    id			    35
+    keyNum		    24
+    txtParams		    "executed"
+    startChar		    -1
+  }
+}

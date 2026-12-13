@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HL-20 起落架 | Simulink 转 C 工程回顾与代码审查</title>
+<style>
+:root{color-scheme:light;--paper:#f5f6f3;--surface:#fff;--ink:#172925;--muted:#4c635b;--line:#dbe4dd;--deep:#17392e;--accent:#227356;--good:#165a42;--good-bg:#e6f4ec;--warn:#783710;--warn-bg:#fff0dc;--fold:#edf2ee;--mono:ui-monospace,"Cascadia Mono","Liberation Mono",monospace;--sans:system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.68 var(--sans)}a{color:#156044;text-underline-offset:.22em;overflow-wrap:anywhere}a:hover{color:#0e412e}a:focus-visible{outline:3px solid #df9a49;outline-offset:4px;border-radius:3px}code,pre{font-family:var(--mono)}code{font-size:.91em;overflow-wrap:anywhere;background:var(--fold);padding:.08em .28em;border-radius:4px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5.4vw,3.55rem);line-height:1.15;letter-spacing:-.035em}h2{font-size:clamp(1.43rem,3vw,1.95rem);letter-spacing:-.018em;line-height:1.3}h3{font-size:1.06rem;line-height:1.43}p+p{margin-top:.55rem}header{background:var(--deep);color:#f9fffa;border-bottom:5px solid #8cb39c}.wrap{width:min(1110px,calc(100% - 3rem));margin-inline:auto}.head{padding:3.1rem 0 2.3rem}.context{margin-bottom:.55rem;color:#c1dfca;font-size:.88rem;letter-spacing:.075em}.lead{max-width:51rem;margin:1rem 0 0;color:#dbece0}.nav{display:flex;flex-wrap:wrap;gap:.3rem 1.15rem;padding:0 0 1rem}.nav a{color:#effaf3;font-size:.89rem}.skip{position:absolute;left:1rem;top:-5rem;background:white;padding:.5rem 1rem}.skip:focus{top:1rem}main{padding:1.4rem 0 3rem}.metrics,.two{display:grid;gap:.85rem}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.finding,.table-wrap,.phase,.callout{background:var(--surface);border:1px solid var(--line);border-radius:10px}.metric{padding:1rem 1.1rem}.metric .value{font-weight:760;font-size:clamp(1.6rem,3.4vw,2.3rem);font-variant-numeric:tabular-nums;line-height:1.2;color:var(--deep)}.metric .caption{font-size:.87rem;margin-top:.3rem;color:var(--muted)}.panel{margin-top:2.05rem;scroll-margin-top:1rem}.section-copy{max-width:60rem;margin:.38rem 0 .85rem;color:var(--muted)}.finding,.phase,.callout,.detail{padding:1rem 1.12rem}.findings{display:grid;gap:.62rem}.finding header{display:flex;flex-wrap:wrap;gap:.4rem .6rem;align-items:baseline;color:var(--ink);background:none;border:0;margin-bottom:.36rem}.pill{border-radius:999px;background:var(--warn-bg);color:var(--warn);white-space:nowrap;padding:.08rem .55rem;font-size:.76rem;font-weight:700}.pill.low{background:var(--fold);color:var(--muted)}.pill.ok{color:var(--good);background:var(--good-bg)}.location,.note{font-size:.87rem;color:var(--muted)}.location{margin-top:.37rem}.callout{background:var(--good-bg);margin-top:.8rem}.timeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.phase p{margin-top:.35rem}.phase{border-inline-start:4px solid #8db39d}.table-wrap{margin-top:.7rem}.table-wrap table{border-collapse:collapse;width:100%;font-size:.92rem}td,th{padding:.64rem .78rem;text-align:left;vertical-align:top}thead th{background:var(--fold);font-weight:700}thead th:first-child{border-radius:9px 0 0 0}thead th:last-child{border-radius:0 9px 0 0}tbody tr+tr{border-top:1px solid var(--line)}tbody th{font-weight:620}.loglinks{margin-top:.7rem}.stack{display:grid;gap:.7rem}.detail p{margin-top:.45rem}pre{font-size:.87rem;line-height:1.55;margin:.68rem 0 0;white-space:pre-wrap;overflow-wrap:anywhere;background:#1d332b;color:#f0fbf5;border-radius:8px;padding:.9rem 1rem}pre code{background:none;padding:0;font-size:inherit}ul{margin:.55rem 0 0;padding-left:1.2rem}.files li+li{margin-top:.34rem}.footer{border-top:1px solid var(--line);padding:1rem 0 2rem;color:var(--muted);font-size:.87rem}
+@media(max-width:700px){.wrap{width:calc(100% - 1.5rem)}.head{padding:1.8rem 0 1.28rem}.metrics,.two,.timeline{grid-template-columns:minmax(0,1fr)}.panel{margin-top:1.5rem}td,th{padding:.45rem .38rem}.table-wrap table{font-size:.81rem}.finding,.phase,.callout,.detail{padding:.75rem}.metric{padding:.7rem .8rem}.metric .caption{margin-top:.13rem}}
+@media print{body{font-size:10pt;background:white}.wrap{width:100%}header{background:white;color:#142a20;border-bottom:1px solid #777}.lead,.context{color:#36493d}.head{padding:.3rem 0 .6rem}.nav,.skip{display:none}.panel{margin-top:1rem}.card,.table-wrap,.finding,.phase,pre{break-inside:avoid}pre{background:#f3f6f3;color:#12221a}a{color:#123e2d}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到报告正文</a>
+<header>
+  <div class="wrap head">
+    <div class="context">Simulink 转 C · 工程回顾与代码审查</div>
+    <h1>HL-20 起落架</h1>
+    <p class="lead">官方起落架地面反力模型已生成 ERT C。审查中的根总线校验和验收状态问题已修复，并补充了六个场景的 Simulink、SIL 和独立 GCC 回归。</p>
+  </div>
+  <nav class="wrap nav" aria-label="报告章节">
+    <a href="#review">代码审查</a><a href="#workflow">操作流程</a><a href="#validation">验证结果</a><a href="#reproduce">复现与产物</a>
+  </nav>
+</header>
+<main id="main" class="wrap">
+  <section class="metrics" aria-label="最终运行概览">
+    <div class="card metric"><div class="value">6 / 6</div><div class="caption">HL-20 场景通过 · 每组 721 个采样点</div></div>
+    <div class="card metric"><div class="value">5.43 × 10<sup>−9</sup></div><div class="caption">全部浮点输出中的最大绝对差</div></div>
+    <div class="card metric"><div class="value">10 / 10</div><div class="caption">MATLAB 单元及转换接口测试通过</div></div>
+  </section>
+
+  <section id="review" class="panel" aria-labelledby="review-title">
+    <h2 id="review-title">代码审查</h2>
+    <p class="section-copy">审查范围包括 MATLAB 入口和校验、HL-20 测试模型、生成 C 接口以及验证归档。下列修复均已用当前代码复测，历史日志保留用于追踪问题。</p>
+    <div class="findings">
+      <article class="finding">
+        <header><span class="pill ok">P2 · 已修复</span><h3>共享根端口的总线输入按端口计数</h3></header>
+        <p>校验改为对根输入端口号去重。两个 <code>In Bus Element</code> 共用一个端口、Dataset 只提供一个总线元素时，实际 SIL 输出为 <code>[4 6]</code>，与 Simulink 一致。</p>
+        <p class="location"><a href="private/validate_cases.m">根端口校验</a> · <a href="tests/test_simulink_to_c.m">总线及发布回归测试</a> · <a href="out/review_bus_probe.log">修复前复现输出</a> · <a href="https://www.mathworks.com/help/simulink/slref/inbuselement.html">MathWorks 端口说明</a></p>
+      </article>
+      <article class="finding">
+        <header><span class="pill ok">P2 · 已修复</span><h3>所有 HL-20 检查通过后才发布最终清单</h3></header>
+        <p>通用转换支持 <code>PublishResult=false</code>。HL-20 在原接口逐样本比较和物理验收完成后，才把 <code>ExampleVerified=true</code> 写入暂存文件并在同一目录重命名为 <code>result.mat</code>。需要排查失败时可查中间数据及日志。参考模式的 <code>ExampleVerified</code> 为 <code>false</code>。</p>
+        <p class="location"><a href="run_hl20_example.m">验收入口</a> · <a href="private/publish_result.m">结果发布</a> · <a href="out/hl20_final_candidate.log">修复前失败日志</a></p>
+      </article>
+      <article class="finding">
+        <header><span class="pill ok">P3 · 已补充测试</span><h3>用成对输入和各轮轮载检查接地行为</h3></header>
+        <p>分别改变刹车和侧滑，保持其他输入相同。官方子系统的轮胎切向力通道增益为零，两组对照在有轮载且输入确实改变时，力和力矩仍保持一致。坡度工况新增各轮接地和压缩差异检查，低速滑跑与倒滚用例跨越正、零和负速度。</p>
+        <p class="location"><a href="private/hl20_cases.m">场景输入</a> · <a href="private/check_hl20_scenarios.m">验收断言</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/hl20_responses.csv">成对试验数据</a></p>
+      </article>
+      <article class="finding">
+        <header><span class="pill ok">P3 · 已修复</span><h3>采样适配使用生成模型内的局部副本</h3></header>
+        <p>构建时以 <code>CopyOption='nolink'</code> 复制起落架子系统。采样适配只作用于生成的测试模型，构建时消除了参数化库链接警告。原接口 Simulink 与 C 的交叉验证仍通过。</p>
+        <p class="location"><a href="private/build_hl20_model.m">模型适配</a> · <a href="out/hl20_fixes_full.log">修复后构建日志</a></p>
+      </article>
+    </div>
+    <div class="callout"><strong>保留的设计。</strong> 公共入口、模型构建、数据回放、逐样本比较和打包职责明确。每次执行写入单独目录，浮点比较设有绝对及相对容差，离散量精确比较。<code>checkcode</code> 还给出 4 处 <code>fileattrib</code> 迁移建议，属于维护提示。<a href="out/review_retest.log">静态检查日志</a> · <a href="out/hl20_fixes_tests.log">修复后回归日志</a></div>
+  </section>
+
+  <section id="workflow" class="panel" aria-labelledby="workflow-title">
+    <h2 id="workflow-title">从官方模型到 C 归档</h2>
+    <p class="section-copy">源模型来自 <code>asbhl20vehicle</code> 库中的 <code>LandingGear GroundReaction</code>，包含左主轮、右主轮和前轮。适配模型调整接口采样，官方模型的物理参数用作原接口对照。<a href="https://www.mathworks.com/help/aeroblks/hl-20-project-with-optional-flightgear-interface.html">MathWorks 官方工程说明</a></p>
+    <div class="timeline">
+      <article class="phase"><h3>准备环境</h3><p>恢复 MATLAB 登录，补齐 Simulink Coder、Embedded Coder、Simulink Coverage。最终运行使用 MATLAB R2026a Update 3 和 GCC 13，并下载官方 HL-20 工程。</p></article>
+      <article class="phase"><h3>提取与封装接口</h3><p>复制三轮地面反力子系统，保留 <code>ode3</code> 和 <code>1/120 s</code> 基准步长。原接口模型用于普通仿真，SIL 测试模型则对跨边界的输入与输出作固定步长采样。</p></article>
+      <article class="phase"><h3>构建 ERT C</h3><p>在独立构建目录生成源码和头文件，启用可移植字长以处理生产长整型与 Linux 宿主字长差异。用 <code>packNGo</code> 归档 C 源和依赖头文件。</p></article>
+      <article class="phase"><h3>普通仿真和 SIL</h3><p>复用六组输入，保持时钟和类型一致。激励在采样点之间更新并保留终点输入，避免接地信号受采样边界舍入或输入提前结束影响。</p></article>
+      <article class="phase"><h3>原接口交叉验证</h3><p>独立运行保留原采样语义的 Simulink 模型。对比 C 与原模型的时间戳、信号尺寸、类型和值，再检查收放和轮载等场景结果。</p></article>
+      <article class="phase"><h3>独立编译归档</h3><p>从交付 ZIP 解包，使用 GCC 直接编译驱动与生成 C。逐样本回放同样的输入，对照原接口输出，并记录 <code>gcov</code> 行覆盖率与分支统计。</p></article>
+    </div>
+  </section>
+
+  <section id="validation" class="panel" aria-labelledby="validation-title">
+    <h2 id="validation-title">验证与覆盖率</h2>
+    <p class="section-copy">六个场景各 721 个采样点。每个采样点对比五个输出端口，共计 18 个标量。每条对比路径共检查 <strong>77,868 个值</strong>。浮点容差为 <code>1e-8 + 1e-10 × |参考值|</code>，轮载逻辑量精确匹配。</p>
+    <div class="table-wrap"><table aria-label="HL-20 场景验证">
+      <thead><tr><th scope="col">场景</th><th scope="col">采样点</th><th scope="col">物理检查</th><th scope="col">原接口最大绝对差</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">空中放轮与收轮</th><td>721</td><td>位置变化 98°，全程无轮载</td><td>0</td></tr>
+        <tr><th scope="row">平姿接地与刹车</th><td>721</td><td>有轮载，执行刹车对照</td><td>0</td></tr>
+        <tr><th scope="row">带侧滑的坡度接地</th><td>721</td><td>83 个采样点仅部分车轮接地</td><td>5.4279 × 10<sup>−9</sup></td></tr>
+        <tr><th scope="row">平姿接地无刹车</th><td>721</td><td>有轮载，保持刹车关闭</td><td>0</td></tr>
+        <tr><th scope="row">无侧滑的坡度接地</th><td>721</td><td>83 个采样点仅部分车轮接地</td><td>5.4279 × 10<sup>−9</sup></td></tr>
+        <tr><th scope="row">低速滑跑与倒滚</th><td>721</td><td>车轮局部速度跨越正、零、负区间</td><td>0</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note loglinks">刹车对照有 211 个接地采样点发生输入变化，侧滑对照有 278 个。对应力分量最大差均为 0 N。坡度用例的轮间最大压缩差为 0.274 m。</p>
+    <div class="table-wrap"><table aria-label="结构覆盖率">
+      <thead><tr><th scope="col">指标</th><th scope="col">采样模型</th><th scope="col">生成主 C 文件</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">执行</th><td>320/320 · 100.0%</td><td>439/479 · 91.6%</td></tr>
+        <tr><th scope="row">判定</th><td>119/132 · 90.2%</td><td>83/106 · 78.3%</td></tr>
+        <tr><th scope="row">条件</th><td>30/30 · 100.0%</td><td>36/40 · 90.0%</td></tr>
+        <tr><th scope="row">MC/DC</th><td>工具未返回目标</td><td>0/3 · 0.0%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note loglinks">C 列的范围为 <code>hl20_ground_reaction.c</code>，执行项包含可执行语句和函数。独立 GCC 回放对该文件的行覆盖率为 <strong>90.35%</strong>，至少命中一次的分支为 <strong>79.37%</strong>。修复前 C 判定覆盖为 79/106，本轮为 83/106。MC/DC 的 3 个未命中目标来自生成代码的求解器模式条件组合，报告保留了这些目标。两种工具的分母采用各自定义。<a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/model_coverage.html">模型覆盖率</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/code_coverage.html">C 覆盖率</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/native_archive/audit.log">GCC 独立回放日志</a></p>
+  </section>
+
+  <section id="reproduce" class="panel" aria-labelledby="reproduce-title">
+    <h2 id="reproduce-title">复现与产物</h2>
+    <p class="section-copy">在工程根目录运行。已有 <code>models/asbhl20</code> 时可直接执行验证。首次下载可在 MATLAB 桌面使用下面的 <code>openExample</code> 命令。</p>
+    <div class="two">
+      <article class="card detail">
+        <h3>构建、验证和测试</h3>
+        <pre><code>openExample("aeroblks_hl20/HL20ProjectWithOptionalFlightGearInterfaceExample", ...
+    WorkDir=fullfile(pwd,"models"))
+
+result = run_hl20_example();
+assertSuccess(runtests("tests"))</code></pre>
+        <p class="note">可用 <code>run_hl20_example(ReferenceOnly=true)</code> 单独生成原接口参考输出。</p>
+      </article>
+      <article class="card detail">
+        <h3>调用生成的 C 接口</h3>
+        <pre><code>#include "hl20_ground_reaction.h"
+
+int main(void)
+{
+    hl20_ground_reaction_initialize();
+    hl20_ground_reaction_U.alt_m = 20.0;
+    hl20_ground_reaction_U.DCM[0] = 1.0;
+    hl20_ground_reaction_U.DCM[4] = 1.0;
+    hl20_ground_reaction_U.DCM[8] = 1.0;
+    hl20_ground_reaction_step();  /* 读取 hl20_ground_reaction_Y */
+    hl20_ground_reaction_terminate();
+    return 0;
+}</code></pre>
+        <p class="note">单实例全局状态。持续运行时每 1/120 s 写入输入并步进一次。8 个输入端口，5 个输出端口。<code>DCM</code> 按列优先排列。实际字段及类型见生成头文件。</p>
+      </article>
+    </div>
+    <div class="card detail files" style="margin-top:.75rem">
+      <h3>交付文件与证据</h3>
+      <ul>
+        <li><a href="simulink_to_c.m">通用转换入口</a> · <a href="run_hl20_example.m">HL-20 示例入口</a> · <a href="README.md">使用说明</a></li>
+        <li><a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/hl20_ground_reaction_c.zip">C 源码 ZIP</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/code/hl20_ground_reaction_ert_rtw/hl20_ground_reaction.h">C 接口头文件</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/code/hl20_ground_reaction_ert_rtw/hl20_ground_reaction.c">C 主实现</a></li>
+        <li><a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/equivalence.csv">SIL 对比</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/original_equivalence.csv">原接口对比</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/hl20_scenarios.csv">场景检查</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/hl20_responses.csv">输入对照</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/result.mat">最终结构化结果</a></li>
+        <li><a href="out/hl20_fixes_full.log">最终构建日志</a> · <a href="out/test_final.log">交付批次测试日志</a> · <a href="out/hl20_fixes_tests.log">修复后 10 项测试日志</a> · <a href="out/hl20/tp6d62ca25_baa1_4d69_a22c_f1ece195ee86/native_archive/driver.c">独立回放驱动</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+<footer class="wrap footer">报告基于修复后的完整构建和实测产物。历史日志可追踪最初的审查发现。</footer>
+</body>
+</html>
