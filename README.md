@@ -2,15 +2,36 @@
 
 `simulink_to_c` 将支持代码生成的固定步长 Simulink 模型构建为 ERT C。开启验证时，同一组带时间戳的根端口输入分别进入普通仿真和软件在环（SIL）仿真。浮点信号逐值按绝对和相对容差判断，整数、布尔量和枚举量精确比较。所有端口的时间网格、维度和数据类型均须匹配。
 
-## 环境
+## R2025a 独立起降仿真
 
-本工程使用 MATLAB R2026a Update 3。C 生成需要安装 Simulink Coder 和 Embedded Coder。SIL 需要 MATLAB 支持的 C 编译器。收集模型和生成 C 的覆盖率需要 Simulink Coverage。HL-20 工程还使用 Aerospace Blockset、Aerospace Toolbox 和官方示例的工程依赖。
+使用 MATLAB R2025a、Simulink、Aerospace Blockset 和 Aerospace Toolbox。可直接使用仓库中的 [HL20_R2025a](HL20_R2025a) 目录，也可解压 [独立运行包](HL20_R2025a.zip)。保留目录结构，关闭同名模型后，在工程或解压根目录运行以下命令。
 
-## 起落架物理模型验证
+```matlab
+cd HL20_R2025a
+result = run_hl20_r2025a();                         % 基线起飞与降落
+[stats,x] = run_hl20_directional("leftLow",true);  % 左侧低附着，协调制动与转向
+[ref,y] = run_hl20_directional("leftLow",false);   % 独立防滑对照
+```
 
-[工业建模差距与验证记录](gear/VALIDATION.md) 汇总油气支柱、逐轮制动能量、虚拟落震以及实测相关性所需数据。独立运行包可用 `run_hl20_r2025a(false,"oleo")` 选择油气支柱。第三个参数传入 `true` 可启用左右主轮独立防滑。默认使用基线支柱并关闭防滑。
+| 入口 | 工况与输出 |
+|---|---|
+| `result = run_hl20_r2025a(false,"oleo",true)` | 油气支柱与独立防滑。起降记录写入 `result.RunFolder`。 |
+| `monitor_hl20("landing","oleo",true)` | 监控单次降落。运行后模型保持打开，切换到其他入口前先关闭。 |
+| `run_hl20_directional(surface,coordinated,halfStep)` | 返回降落指标与全步长记录。路面可选 `leftLow`、`rightLow`、`dry`、`low`。第二项控制方向协调，第三项设为 `true` 可将步长减半。 |
 
-## 新增 HL-20 三轮起降验证
+[运行指南与交互曲线](HL20_R2025a.html#directional) 可在本地浏览器打开。[11 组整机记录](HL20_R2025a/verification/directional.csv) 显示，协调控制下左侧和右侧低附着的最大横向偏移分别为 0.88 m 和 0.51 m。全低附着时，步长减半使瞬时制动偏航力矩峰值变化约 45%。这些结果用于仿真控制验证，不能用于结构定载或确定实际跑道长度。
+
+[验证说明](gear/VALIDATION.md) 包含落震试验比对、制动台架、参数筛选和完整复测命令。若只需复核已有数据，在工程根目录执行以下命令。
+
+```matlab
+addpath('tests')
+s = readtable("HL20_R2025a/verification/directional.csv","TextType","string");
+checkHL20Directional(s)
+```
+
+## R2026a 源工程与三轮起降验证
+
+源工程使用 MATLAB R2026a Update 3、Aerospace Blockset、Aerospace Toolbox 和官方示例依赖。生成 C 代码需安装 Simulink Coder 和 Embedded Coder。SIL 需要 MATLAB 支持的 C 编译器。收集模型和生成代码的覆盖率需要 Simulink Coverage。
 
 从 `~/work/hl-20` 启动 MATLAB R2026a，在保留官方示例目录 `models/asbhl20` 的前提下执行以下命令。
 

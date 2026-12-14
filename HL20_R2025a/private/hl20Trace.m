@@ -3,7 +3,7 @@ function trace=hl20Trace(out)
 t=out.flight.Time;
 f=rows(out.flight,t,16);
 wheelWidth = numel(out.wheels.Data)/(3*numel(t));
-assert(wheelWidth==10 || wheelWidth==11,'Unrecognized wheel telemetry.');
+assert(wheelWidth>=10 && wheelWidth<=12 && wheelWidth==floor(wheelWidth),'Unrecognized wheel telemetry.');
 w=rows(out.wheels,t,3*wheelWidth);
 r=rows(out.reaction,t,6);
 pos=rows(out.extension,t,3);
@@ -26,9 +26,12 @@ assert(all(gap>=0,'all'),'Negative wheel clearance.');
 loaded=trace{:,["LeftContact","RightContact","NoseContact"]}>0;
 assert(all(gap(loaded)<1e-7),'Load reported above runway.');
 trace=[trace array2table(gap,'VariableNames',{'LeftGap_m','RightGap_m','NoseGap_m'})];
-if wheelWidth==11
-    trace=[trace array2table(w(:,wheelWidth:wheelWidth:end), ...
+if wheelWidth>=11
+    trace=[trace array2table(w(:,11:wheelWidth:end), ...
         'VariableNames',["LeftBrakeTorque_Nm","RightBrakeTorque_Nm","NoseBrakeTorque_Nm"])];
+end
+if wheelWidth==12
+    trace.NoseAssist_deg=rad2deg(w(:,36));
 end
 end
 

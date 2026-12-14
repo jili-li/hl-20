@@ -33,3 +33,10 @@ PASS oleo + anti-skid takeoff and landing at 1/1200 s, monitor landing at 1/1200
 PASS dry landing brake buildup reconstruction at native sample rate.
 PASS 9 braking rig runs, 4 sink speeds at two steps, 4 synthetic trace comparison tests.
 Physical test correlation pending independent data.
+
+Directional control and nose steering assist | Linux MATLAB R2025a
+9adbb863c056815c66363a5a7d306383e4099f98524fbd86da322fd7a9509ab8  HL20_R2025a/hl20_runway_2025a.slx
+PASS default takeoff and landing, 216001 and 48001 samples. Original 71 columns identical to previous release.
+PASS 11 directional landing records, including 3 half-step runs and 4 independent anti-skid references. References include unstable turns. See directional.csv.
+PASS 12 coordination rig runs, 9 anti-skid runs, drop checks, 4 correlation unit tests.
+Numerical sensitivity: peak ground braking yaw moment on uniformly low grip dropped 45.2% with half step. Do not use for structural sizing.

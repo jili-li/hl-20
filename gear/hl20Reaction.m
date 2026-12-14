@@ -8,5 +8,5 @@ WOW=contact(10,:).' > 0;
 GearCmprs=contact(3,:).';
 WheelSpeed=contact(4,:).';
 GearPos=state(7,:).'*98;
-wheels=[contact;brakeTorque];
+wheels=[contact;brakeTorque;state(9,:)];
 end

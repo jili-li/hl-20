@@ -6,7 +6,7 @@ function [next, forceBody, momentBody, wheel, appliedBrake] = landingGearStep( .
 % clearance is CG height above the runway under the CG. Positive slope is
 % a rise toward north/east. runwayHeight is a per-wheel rise above the plane.
 % State rows: stroke, upward wheel velocity, spin, tread force (NED),
-% extension fraction and optional brake pressure fraction. Positive spin corresponds to forward rolling.
+% extension fraction and optional brake pressure fraction. Row 9 stores steering assist (rad). Positive spin corresponds to forward rolling.
 % wheel rows: tire normal load, force carried by the airframe (normal),
 % stroke, spin, longitudinal and lateral forces, slip ratio, slip angle,
 % tire deflection and weight on wheel.
@@ -39,24 +39,59 @@ if any(state(1, :) > 0.002 & state(7, :) > 0.98)
     command = max(command, 1);
 end
 
+% Straight rollout on a northbound runway. The differential channel only
+% removes pressure authority. Per-wheel anti-skid retains release priority.
+ceiling = ones(3,1);
+assist=0;
+if size(gear,1)>=43 && size(state,1)>=8 && gear(40,1)>0
+    v = dot(centerVelocity,forward);
+    blend = min(1,max(0,(v-gear(36,1))/(gear(37,1)-gear(36,1))));
+    heading = atan2(forward(2),forward(1));
+    correction = gear(41,1)*heading + gear(42,1)*angularVelocity(3) ...
+        + gear(43,1)*centerVelocity(2);
+    % Right yaw or eastward drift calls for less right brake pressure.
+    margin = gear(40,1);
+    cap = [state(8,2)+margin+correction;state(8,1)+margin-correction];
+    ceiling(1:2) = 1-blend*(1-min(1,max(0,cap)));
+    if size(gear,1)>=50 && size(state,1)>=9
+        % Ground track relative to body plus yaw damping, directional
+        % feedback and a feedforward term for differential brake torque.
+        desired = 0;
+        if brake(1)>0 && brake(2)>0 && state(1,3)>0 && v>3
+            drift=atan2(dot(centerVelocity,right),v);
+            desired = blend*(drift - gear(44,1)*heading ...
+                - gear(45,1)*angularVelocity(3) - gear(46,1)*centerVelocity(2) ...
+                - gear(47,1)*(state(8,2)-state(8,1)));
+        end
+        target=min(gear(48,1),max(-gear(48,1),desired));
+        step=(target-state(9,3))*(1-exp(-dt/gear(49,1)));
+        limit=dt*gear(50,1);
+        assist=state(9,3)+min(limit,max(-limit,step));
+        steering(3)=steering(3)+state(9,3);
+    end
+end
+
 for i = 1:3
     p = gear(:, i);
     wheelGrip = gripByWheel(:,min(i,size(gripByWheel,2)));
     [next(:, i), force, moment, wheel(:, i), appliedBrake(i)] = wheelStep( ...
         state(:, i), p, command, brake(i), steering(i), ...
         dcmBodyToNed, normal, forward, right, clearance - runwayHeight(i), ...
-        runwayRate(i), centerVelocity, angularVelocity, wheelGrip, verticalGravity, dt);
+        runwayRate(i), centerVelocity, angularVelocity, wheelGrip, verticalGravity, dt, ceiling(i));
     forceNed = forceNed + force;
     momentNed = momentNed + moment;
 end
 
+if size(state,1)>=9
+    next(9,3)=assist;
+end
 forceBody = dcmBodyToNed.' * forceNed;
 momentBody = dcmBodyToNed.' * momentNed;
 end
 
 function [next, force, moment, wheel, brakeTorque] = wheelStep( ...
     state, p, command, brake, steering, rotation, n, forward, right, ...
-    height, roadUpVelocity, cgVelocity, angularVelocity, grip, gravity, dt)
+    height, roadUpVelocity, cgVelocity, angularVelocity, grip, gravity, dt, ceiling)
 
 stroke = state(1);
 wheelUpVelocity = state(2);
@@ -164,7 +199,7 @@ next(4:6) = longitudinal * treadForce(1) + lateral * treadForce(2);
 brakeRatio = min(max(brake, 0), 1);
 if numel(state) >= 8 && numel(p) >= 39 && p(33) > 0 && p(22) > 0
     [brakeRatio,next(8)] = hl20AntiSkid(state(8),brakeRatio,tireLoad, ...
-        speed,rLoaded*spin,dt,p);
+        speed,rLoaded*spin,dt,p,ceiling);
 end
 brakeTorque = p(22) * brakeRatio;
 rollingTorque = p(21) * tireLoad * rLoaded;
