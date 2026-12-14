@@ -9,7 +9,7 @@ body{background:#f4f6f8;color:#182e42;font:16px/1.65 system-ui,sans-serif;margin
 <header><small>HL-20　 /　 MATLAB &amp; SIMULINK　 /　 2026-12-14</small>
 <h1>R2025a 起降仿真运行指南</h1>
 <p>三轮起落架 · 六自由度整机 · 独立运行包（不含原工程 C / SIL 工具链）</p>
-<nav><a href="HL20_R2025a/FlightMonitor.html">打开监控回放</a><a href="#live">实时监控</a><a href="#start">快速运行</a><a href="#braking">独立防滑</a><a href="#directional">方向稳定性</a><a href="#port">移植与版本转换</a><a href="#checks">仿真结果</a><a href="#plot">交互曲线</a><a href="#help">排查问题</a></nav></header>
+<nav><a href="HL20_R2025a/FlightMonitor.html">打开监控回放</a><a href="#live">实时监控</a><a href="#start">快速运行</a><a href="#braking">独立防滑</a><a href="#interlock">收轮保护</a><a href="#directional">方向稳定性</a><a href="#port">移植与版本转换</a><a href="#checks">仿真结果</a><a href="#plot">交互曲线</a><a href="#help">排查问题</a></nav></header>
 <section id="start"><h2>01　快速运行</h2>
 <aside><b>模型格式为 R2025a。</b> Linux 上的 R2025a Update 1 已完成油气支柱整机起降仿真。新版默认配置的全步长起飞与降落记录中，原有 68 列逐值一致。R2026a Update 3 完成基线和半步长回归。</aside>
 <p>保留 <code>HL20_R2025a/</code> 整个目录和其中的 <code>private/</code>。建议使用新 MATLAB 会话，准备 Simulink、Aerospace Blockset 和 Aerospace Toolbox。模型含 MATLAB Function 块。无需加载原示例工程、连接 FlightGear 或生成 C 代码。</p>
@@ -55,7 +55,21 @@ legend('左主轮','右主轮')</pre>
 <tr><td>左低右高</td><td>608.22 m</td><td>444.62 m</td></tr></tbody></table>
 <aside><b>固定姿态台架的局限。</b> 左低右高时，高速段峰值偏航力矩从 39.09 增至 50.67 kN·m。步长减半后峰值变化约 5.8%。台架约束了航向，表中距离不能用于推算实际跑道要求。</aside>
 <p><a href="HL20_R2025a/verification/anti_skid_r2025a.csv">防滑整机结果</a>　<a href="HL20_R2025a/verification/anti_skid_rig.csv">九组台架数据</a>　<a href="gear/compareHL20DropTest.m">落震试验比对程序</a>　<a href="gear/VALIDATION.md">输入格式与验证范围</a></p>
-</section><section id="directional"><h2>新功能　分侧附着与前轮转向辅助</h2>
+</section><section id="interlock"><h2>接地与收轮保护</h2>
+<p>任一轮胎触地或任一支柱压缩超过 2 mm，三条支腿都禁止收起，仍可放下。接地迹象连续消失 0.2 s 后解除接地限制。被拒绝的收轮指令不会自动重放，仿真中需重新选择放下，再发出新的收轮指令。</p>
+<table><thead><tr><th>误收轮试验</th><th>原版</th><th>新版</th></tr></thead>
+<tbody><tr><td>单轮先承重时发生误动作</td><td>36 / 36</td><td>0 / 36</td></tr>
+<tr><td>起飞初始误选收轮 0.10 s，三轮最小展开角</td><td>93.1°</td><td>98.0°</td></tr></tbody></table>
+<p>查看 <code>RetractInhibited</code> 判断是否禁止收轮，<code>RetractRejected</code> 判断是否有拒绝锁存，<code>ContactHold_s</code> 显示剩余保护秒数。接触瞬间可能还没有足够轮载触发 WOW。</p>
+<details><summary>复现故障注入</summary>
+<p>在工程或解压根目录关闭同名模型后运行。脚本只临时改动内存中的试验驾驶逻辑，结束时关闭模型。</p>
+<pre>addpath('tests')
+cases = verifyHL20Interlock();
+x = verifyHL20GroundCommand();
+plot(x.Time_s,[x.RetractInhibited x.RetractRejected x.ContactHold_s])
+legend('禁止收轮','拒绝锁存','剩余保护时间 (s)')</pre></details>
+<p>保护时长为仿真假设。试验未覆盖实际机械锁定和传感器失效。<a href="HL20_R2025a/verification/retraction_interlock.csv">36 组对比数据</a>　<a href="gear/VALIDATION.md">验证边界与复测说明</a></p></section>
+<section id="directional"><h2>新功能　分侧附着与前轮转向辅助</h2>
 <p>同一架飞机直线降落，若一侧地面更滑，左右轮的制动力差会使机头偏转。协调控制保留各轮防滑，按航向、偏航角速度和横向速度限制制动压差，并让前轮辅助转向。运行前关闭已打开的跑道模型。</p>
 <pre>[stats,x] = run_hl20_directional("leftLow",true);
 [ref,y] = run_hl20_directional("leftLow",false);</pre>

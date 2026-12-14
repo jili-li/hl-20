@@ -1,4 +1,4 @@
-function [next, forceBody, momentBody, wheel, appliedBrake] = landingGearStep( ...
+function [next, forceBody, momentBody, wheel, appliedBrake, interlock] = landingGearStep( ...
     state, clearance, dcmBodyToNed, velocityNed, ratesBody, ...
     brake, gearDown, steering, runwaySlope, runwayHeight, runwayRate, ...
     grip, gravityNed, dt, gear)
@@ -7,6 +7,9 @@ function [next, forceBody, momentBody, wheel, appliedBrake] = landingGearStep( .
 % a rise toward north/east. runwayHeight is a per-wheel rise above the plane.
 % State rows: stroke, upward wheel velocity, spin, tread force (NED),
 % extension fraction and optional brake pressure fraction. Row 9 stores steering assist (rad). Positive spin corresponds to forward rolling.
+% Row 10 stores time remaining on each contact hold (s). Row 11 column 1
+% latches a rejected retract request until DOWN is selected.
+% interlock: retraction inhibited, command rejected, longest hold (s).
 % wheel rows: tire normal load, force carried by the airframe (normal),
 % stroke, spin, longitudinal and lateral forces, slip ratio, slip angle,
 % tire deflection and weight on wheel.
@@ -34,9 +37,33 @@ forward = forward / norm(forward);
 right = cross(forward, normal);
 
 command = min(max(double(gearDown), 0), 1);
-% Weight-on-wheels inhibits retraction from an already deployed position.
-if any(state(1, :) > 0.002 & state(7, :) > 0.98)
-    command = max(command, 1);
+% Resolve contact for all three wheels before moving any leg. The exact
+% same gap drives tire compression below, including local runway height.
+gap = zeros(1,3);
+anchors = zeros(3,3);
+for i = 1:3
+    anchors(:,i) = dcmBodyToNed * (gear(1:3,i) + (1-state(7,i))*gear(4:6,i));
+    gap(i) = -normal(3)*(clearance-runwayHeight(i)) ...
+        + dot(normal,anchors(:,i)) + state(1,i);
+end
+% Ground evidence asserts immediately, including zero-load tangency and
+% residual compression on rebound. A single wheel inhibits all three legs.
+ground = gap<=0 | state(1,:) > .002;
+holdTime = zeros(1,3);
+latched = false;
+if size(state,1)>=11
+    holdTime = state(10,:);
+    latched = state(11,1)>0;
+end
+holdTime(ground) = .2;
+blocked = any(holdTime>0);
+rejected = (latched || (blocked && any(command<state(7,:)))) && command<1;
+inhibit = blocked || rejected;
+interlock = [double(inhibit),double(rejected),max(holdTime)];
+commands = repmat(command,1,3);
+if inhibit
+    % Hold each leg at its own position. Extension is always permitted.
+    commands = max(commands,state(7,:));
 end
 
 % Straight rollout on a northbound runway. The differential channel only
@@ -75,8 +102,8 @@ for i = 1:3
     p = gear(:, i);
     wheelGrip = gripByWheel(:,min(i,size(gripByWheel,2)));
     [next(:, i), force, moment, wheel(:, i), appliedBrake(i)] = wheelStep( ...
-        state(:, i), p, command, brake(i), steering(i), ...
-        dcmBodyToNed, normal, forward, right, clearance - runwayHeight(i), ...
+        state(:, i), p, commands(i), brake(i), steering(i), ...
+        dcmBodyToNed, normal, forward, right, anchors(:,i), gap(i), ...
         runwayRate(i), centerVelocity, angularVelocity, wheelGrip, verticalGravity, dt, ceiling(i));
     forceNed = forceNed + force;
     momentNed = momentNed + moment;
@@ -85,13 +112,20 @@ end
 if size(state,1)>=9
     next(9,3)=assist;
 end
+if size(state,1)>=11
+    % Start timing on the first clear sample, not the last loaded sample.
+    holdTime = max(0,holdTime-dt*double(~ground));
+    holdTime(holdTime<1e-12) = 0;
+    next(10,:) = holdTime;
+    next(11,1) = double(rejected);
+end
 forceBody = dcmBodyToNed.' * forceNed;
 momentBody = dcmBodyToNed.' * momentNed;
 end
 
 function [next, force, moment, wheel, brakeTorque] = wheelStep( ...
     state, p, command, brake, steering, rotation, n, forward, right, ...
-    height, roadUpVelocity, cgVelocity, angularVelocity, grip, gravity, dt, ceiling)
+    anchor, gap, roadUpVelocity, cgVelocity, angularVelocity, grip, gravity, dt, ceiling)
 
 stroke = state(1);
 wheelUpVelocity = state(2);
@@ -104,7 +138,6 @@ wheelInertia = p(9);
 extensionRate = min(max((command - extension) / dt, -p(25)), p(25));
 nextExtension = extension + dt * extensionRate;
 stowDisplacement = p(4:6);
-anchor = rotation * (p(1:3) + (1 - extension) * stowDisplacement);
 anchorVelocity = cgVelocity + cross(angularVelocity, anchor) ...
     - rotation * stowDisplacement * extensionRate;
 
@@ -112,7 +145,6 @@ anchorVelocity = cgVelocity + cross(angularVelocity, anchor) ...
 % moves the wheel along the local normal while rotation and deployment move
 % its unloaded location with the airframe.
 strokeRate = wheelUpVelocity - dot(anchorVelocity, n);
-gap = -n(3) * height + dot(n, anchor) + stroke;
 deflection = max(-gap, 0);
 rLoaded = max(radius - deflection, 0.65 * radius);
 hub = anchor + n * (radius + stroke);

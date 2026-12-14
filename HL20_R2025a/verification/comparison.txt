@@ -49,3 +49,11 @@ Peak braking yaw moment absolute change at half step: left low 0.021%, right low
 PASS 24 prescribed-speed prediction runs, coordination and anti-skid rigs, drop checks, four correlation tests.
 PASS archived comparison and three negative checks for peak convergence and both RMS bands.
 The prior 45.2% sensitivity applies to the previous controller. Simulation only, no hardware correlation.
+
+Retraction interlock | Linux MATLAB R2025a | reference 9590852
+5f18b623a20ca8a4c7a7b5c457dbae6f2706b731e6a0ec0cc84642f057aa242d  HL20_R2025a/hl20_runway_2025a.slx
+PASS 36 single-wheel contact cases at 1200, 2400 and 4800 Hz. Unwanted retraction in 36 previous and 0 current cases.
+PASS ground UP selection for the first 0.10 s of a 0.50 s takeoff simulation. Minimum extension angle 93.1 deg previously, 98 deg now.
+PASS contact hold, recontact, timer boundary, cross slopes, residual compression, asymmetric extension and rejection reset.
+PASS default takeoff and landing and 11 directional runs. All 72 pre-existing trace columns identical at every integration step.
+PASS drop rig, prediction, anti-skid, coordination, drop correlation and directional checks.

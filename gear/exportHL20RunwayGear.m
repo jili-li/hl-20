@@ -20,12 +20,12 @@ chart=chart(startsWith(paths,[model '/']));
 assert(isscalar(chart));
 workspace=get_param(model,'ModelWorkspace');
 initial=evalin(workspace,'lgInitialState');
-initial(8:9,:)=0;
+initial(8:11,:)=0;
 assignin(workspace,'lgInitialState',initial);
 next=find(chart,'-isa','Stateflow.Data','Name','next');
-next.Props.Array.Size='[9 3]';
+next.Props.Array.Size='[11 3]';
 wheels=find(chart,'-isa','Stateflow.Data','Name','wheels');
-wheels.Props.Array.Size='[12 3]';
+wheels.Props.Array.Size='[13 3]';
 sources=["hl20Reaction.m","landingGearStep.m","hl20OleoForce.m","hl20AntiSkid.m"];
 parts=strings(size(sources));
 for k=1:numel(sources)
