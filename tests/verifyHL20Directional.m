@@ -12,5 +12,6 @@ for surface=["leftLow","rightLow","dry","low"]
         summary=[summary;fine]; %#ok<AGROW>
     end
 end
-checkHL20Directional(summary);
+reference=fullfile(root,'HL20_R2025a','verification','directional_previous.csv');
+checkHL20Prediction(summary,readtable(reference,'TextType','string'));
 end

@@ -40,3 +40,12 @@ PASS default takeoff and landing, 216001 and 48001 samples. Original 71 columns 
 PASS 11 directional landing records, including 3 half-step runs and 4 independent anti-skid references. References include unstable turns. See directional.csv.
 PASS 12 coordination rig runs, 9 anti-skid runs, drop checks, 4 correlation unit tests.
 Numerical sensitivity: peak ground braking yaw moment on uniformly low grip dropped 45.2% with half step. Do not use for structural sizing.
+
+Low-speed wheel prediction | Linux MATLAB R2025a | reference d94bad3
+cbf8dcf49fed8502aa5d89b34c689f4e8067d183ad663741c843783bd2b0f12e  HL20_R2025a/hl20_runway_2025a.slx
+PASS full-rate default takeoff and landing and all four independent anti-skid traces identical to reference.
+PASS 11 directional landing simulations and seven matched comparisons with prior coordinated control.
+Peak braking yaw moment absolute change at half step: left low 0.021%, right low 0.894%, uniform low 0.034%.
+PASS 24 prescribed-speed prediction runs, coordination and anti-skid rigs, drop checks, four correlation tests.
+PASS archived comparison and three negative checks for peak convergence and both RMS bands.
+The prior 45.2% sensitivity applies to the previous controller. Simulation only, no hardware correlation.

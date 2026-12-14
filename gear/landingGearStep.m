@@ -197,12 +197,22 @@ next(4:6) = longitudinal * treadForce(1) + lateral * treadForce(2);
 % oppose rotation. The bounded impulse permits holding a stopped wheel
 % without integrating across zero or imposing a spurious reverse spin.
 brakeRatio = min(max(brake, 0), 1);
+rollingTorque = p(21) * tireLoad * rLoaded;
 if numel(state) >= 8 && numel(p) >= 39 && p(33) > 0 && p(22) > 0
+    sensedSpin = spin;
+    if numel(p)>=53 && p(51)>0 && speed*spin>0 && abs(speed)<p(53)
+        % Predict the peripheral speed from the current contact torque and
+        % held brake pressure. This feeds the controller only. The actual
+        % wheel below still takes exactly one dt with the new pressure.
+        lead = p(51)*min(1,(p(53)-abs(speed))/(p(53)-p(52)));
+        resisting = p(22)*state(8) + rollingTorque;
+        net = -rLoaded*treadForce(1) - sign(spin)*resisting;
+        sensedSpin = sign(spin)*max(0,abs(spin)+sign(spin)*lead*net/wheelInertia);
+    end
     [brakeRatio,next(8)] = hl20AntiSkid(state(8),brakeRatio,tireLoad, ...
-        speed,rLoaded*spin,dt,p,ceiling);
+        speed,rLoaded*sensedSpin,dt,p,ceiling);
 end
 brakeTorque = p(22) * brakeRatio;
-rollingTorque = p(21) * tireLoad * rLoaded;
 freeSpin = spin - dt * rLoaded * treadForce(1) / wheelInertia;
 next(3) = sign(freeSpin) * max(abs(freeSpin) ...
     - dt * (brakeTorque + rollingTorque) / wheelInertia, 0);

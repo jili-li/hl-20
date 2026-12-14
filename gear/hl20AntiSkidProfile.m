@@ -9,5 +9,7 @@ if nargin>1 && coordinated
     gear(40:43,:)=repmat([.25;2;1.2;.05],1,3);
     % Steering heading/rate/drift/pressure gains, travel, lag, slew.
     gear(44:50,:)=repmat([.35;.28;.1;.055;deg2rad(5);.05;deg2rad(20)],1,3);
+    % Wheel-speed prediction horizon (s), full and zero lead speeds (m/s).
+    gear(51:53,:)=repmat([.004;15;20],1,3);
 end
 end

@@ -19,14 +19,15 @@ result = run_hl20_r2025a();                         % 基线起飞与降落
 | `monitor_hl20("landing","oleo",true)` | 监控单次降落。运行后模型保持打开，切换到其他入口前先关闭。 |
 | `run_hl20_directional(surface,coordinated,halfStep)` | 返回降落指标与全步长记录。路面可选 `leftLow`、`rightLow`、`dry`、`low`。第二项控制方向协调，第三项设为 `true` 可将步长减半。 |
 
-[运行指南与交互曲线](HL20_R2025a.html#directional) 可在本地浏览器打开。[11 组整机记录](HL20_R2025a/verification/directional.csv) 显示，协调控制下左侧和右侧低附着的最大横向偏移分别为 0.88 m 和 0.51 m。全低附着时，步长减半使瞬时制动偏航力矩峰值变化约 45%。这些结果用于仿真控制验证，不能用于结构定载或确定实际跑道长度。
+[运行指南与交互曲线](HL20_R2025a.html#directional) 可在本地浏览器打开。[11 组整机记录](HL20_R2025a/verification/directional.csv) 显示，协调控制下左侧和右侧低附着的最大横向偏移分别为 0.88 m 和 0.51 m。协调控制在低速时根据轮轴力矩预测轮速。[优化前后对比](HL20_R2025a/verification/wheel_prediction_delta.csv) 显示，全低附着时，步长减半带来的制动偏航力矩峰值相对变化从 45.2% 降到 0.034%。这些结果用于仿真控制验证，不能用于结构定载或确定实际跑道长度。
 
 [验证说明](gear/VALIDATION.md) 包含落震试验比对、制动台架、参数筛选和完整复测命令。若只需复核已有数据，在工程根目录执行以下命令。
 
 ```matlab
 addpath('tests')
 s = readtable("HL20_R2025a/verification/directional.csv","TextType","string");
-checkHL20Directional(s)
+previous = readtable("HL20_R2025a/verification/directional_previous.csv","TextType","string");
+delta = checkHL20Prediction(s,previous)
 ```
 
 ## R2026a 源工程与三轮起降验证

@@ -1,6 +1,10 @@
 function checkHL20Directional(s)
 % Apply the same gates to a freshly simulated or archived full comparison.
-assert(height(s)==11 && all(isfinite(s{:,3:11}),'all'));
+fields=["Step_s","Stop_s","Path_m","PeakOffset_m","PeakHeading_deg", ...
+    "PeakYawRate_dps","PeakBrakingMz_Nm","PeakAssist_deg","Lock_s", ...
+    "RmsMz6to10_Nm","RmsMz3to6_Nm","PeakMz3to6_Nm"];
+assert(height(s)==11 && all(isfinite(s{:,fields}) & s{:,fields}>=0,'all'));
+assert(all(ismember(s.Coordinated,[0 1]) & ismember(s.Settled,[0 1])));
 for surface=["leftLow","rightLow","dry","low"]
     group=s(string(s.Surface)==surface,:);
     base=group(group.Coordinated==0,:);
@@ -17,6 +21,8 @@ for surface=["leftLow","rightLow","dry","low"]
         assert(max(active.PeakHeading_deg,fine.PeakHeading_deg)<.1*base.PeakHeading_deg);
         assert(abs(fine.Path_m/active.Path_m-1)<.01);
         assert(abs(fine.PeakOffset_m-active.PeakOffset_m)<.1);
+        assert(abs(fine.PeakBrakingMz_Nm/active.PeakBrakingMz_Nm-1)<.05, ...
+            'HL20:YawConvergence','Brake yaw peak changed more than 5 percent at half step.');
     end
 end
 selected=s(s.Coordinated==1,:);

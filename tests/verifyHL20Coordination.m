@@ -22,7 +22,16 @@ for grip=[.24 .40 .55 .78]
         assert(max(b(2),c(2))<a(2) && max(b(3),c(3))<a(3), ...
             'Split-friction yaw moment or its absolute integral did not decrease.');
     else
-        assert(isequal(a,b),'Symmetric rig braking changed.');
+        % Isolate steering and pressure balancing from the wheel predictor.
+        % Identical wheel-speed feedback must give bit-identical straight runs.
+        noSteer=coordinated;
+        noSteer(40,:)=0;
+        predictionOnly=stopTrial(state,noSteer,grip,dt);
+        legacy=stopTrial(state,coordinated(1:50,:),grip,dt);
+        assert(isequal(a,legacy),'Original symmetric rig braking changed.');
+        assert(isequal(predictionOnly,b) && all(b(2:3)==0) && all(c(2:3)==0), ...
+            'Symmetric rig introduced directional action.');
+        assert(abs(b(1)/a(1)-1)<.01,'Symmetric stop distance changed by over 1 percent.');
     end
     report=[report;table(grip,a(1),b(1),c(1),a(2),b(2),c(2),a(3),b(3),c(3), ...
         'VariableNames',{'LeftMu','Independent_m','Coordinated_m','Fine_m',...
