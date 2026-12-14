@@ -2,7 +2,9 @@ function trace=hl20Trace(out)
 % Preserve every integration sample, including short contact transitions.
 t=out.flight.Time;
 f=rows(out.flight,t,16);
-w=rows(out.wheels,t,30);
+wheelWidth = numel(out.wheels.Data)/(3*numel(t));
+assert(wheelWidth==10 || wheelWidth==11,'Unrecognized wheel telemetry.');
+w=rows(out.wheels,t,3*wheelWidth);
 r=rows(out.reaction,t,6);
 pos=rows(out.extension,t,3);
 speed=hypot(f(:,2),f(:,3));
@@ -15,7 +17,7 @@ trace=[trace array2table(f,'VariableNames',{'Altitude_m','North_mps','East_mps',
 trace=[trace array2table(r,'VariableNames',{'Fx_N','Fy_N','Fz_N','Mx_Nm','My_Nm','Mz_Nm'})];
 for j=1:3
     prefix=["Left" "Right" "Nose"];
-    trace=[trace array2table([w(:,10*(j-1)+(1:10)) pos(:,j)],...
+    trace=[trace array2table([w(:,wheelWidth*(j-1)+(1:10)) pos(:,j)],...
       'VariableNames',prefix(j)+["Load_N","Support_N","Stroke_m","Spin_radps",...
       "Long_N","Side_N","Slip","Angle_rad","Tire_m","Contact","Gear_deg"])];
 end
@@ -24,6 +26,10 @@ assert(all(gap>=0,'all'),'Negative wheel clearance.');
 loaded=trace{:,["LeftContact","RightContact","NoseContact"]}>0;
 assert(all(gap(loaded)<1e-7),'Load reported above runway.');
 trace=[trace array2table(gap,'VariableNames',{'LeftGap_m','RightGap_m','NoseGap_m'})];
+if wheelWidth==11
+    trace=[trace array2table(w(:,wheelWidth:wheelWidth:end), ...
+        'VariableNames',["LeftBrakeTorque_Nm","RightBrakeTorque_Nm","NoseBrakeTorque_Nm"])];
+end
 end
 
 function a=rows(series,t,n)

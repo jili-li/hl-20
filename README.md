@@ -6,6 +6,10 @@
 
 本工程使用 MATLAB R2026a Update 3。C 生成需要安装 Simulink Coder 和 Embedded Coder。SIL 需要 MATLAB 支持的 C 编译器。收集模型和生成 C 的覆盖率需要 Simulink Coverage。HL-20 工程还使用 Aerospace Blockset、Aerospace Toolbox 和官方示例的工程依赖。
 
+## 起落架物理模型验证
+
+[工业建模差距与验证记录](gear/VALIDATION.md) 汇总油气支柱、逐轮制动能量、虚拟落震以及实测相关性所需数据。独立运行包可用 `run_hl20_r2025a(false,"oleo")` 选择油气支柱。第三个参数传入 `true` 可启用左右主轮独立防滑。默认使用基线支柱并关闭防滑。
+
 ## 新增 HL-20 三轮起降验证
 
 从 `~/work/hl-20` 启动 MATLAB R2026a，在保留官方示例目录 `models/asbhl20` 的前提下执行以下命令。

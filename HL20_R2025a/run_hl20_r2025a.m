@@ -1,8 +1,10 @@
-function result=run_hl20_r2025a(halfStep)
+function result=run_hl20_r2025a(halfStep, strutModel, antiSkid)
 %RUN_HL20_R2025A Simulate the exported model without opening the source project.
 % run_hl20_r2025a() uses 1/1200 s. run_hl20_r2025a(true) uses 1/2400 s.
 arguments
     halfStep (1,1) logical = false
+    strutModel (1,1) string {mustBeMember(strutModel,["baseline","oleo"])} = "baseline"
+    antiSkid (1,1) logical = false
 end
 root=fileparts(mfilename('fullpath'));
 model='hl20_runway_2025a';
@@ -20,6 +22,12 @@ load_system(file);
 cleanup=onCleanup(@() close_system(model,0));
 assert(isempty(get_param(model,'DataDictionary')),'Unexpected data dictionary.');
 ws=get_param(model,'ModelWorkspace');
+gear=evalin(ws,'lgWheelParameters');
+if strutModel=="oleo"
+    gear=hl20OleoProfile(gear);
+    assignin(ws,'lgWheelParameters',gear);
+end
+if antiSkid,gear=hl20AntiSkidProfile(gear);assignin(ws,'lgWheelParameters',gear);end
 dt=evalin(ws,'lgStep')/(1+double(halfStep));
 if halfStep,assignin(ws,'lgStep',dt);end
 durations=[180 40];
@@ -29,7 +37,7 @@ for j=1:2
     in=Simulink.SimulationInput(model);
     in=in.setVariable('scenario',j,'Workspace',model);
     in=in.setModelParameter('StopTime',num2str(durations(j)));
-    trace=hl20Trace(sim(in));
+    trace=hl20BrakeWork(hl20Trace(sim(in)),gear);
     assert(height(trace)==round(durations(j)/dt)+1 && max(abs(diff(trace.Time_s)-dt))<1e-9);
     save(fullfile(folder,names(j)+".mat"),'trace');
     checks{j}=checkHL20Runway(trace,j,durations(j));
@@ -39,7 +47,7 @@ end
 summary=vertcat(checks{:});
 writetable(summary,fullfile(folder,'summary.csv'));
 result=struct('RunFolder',folder,'ModelFile',file,'Summary',summary,...
-    'Release',version('-release'),'Step',dt,'Verified',true);
+    'Release',version('-release'),'Step',dt,'StrutModel',strutModel,'AntiSkid',antiSkid,'Verified',true);
 save(fullfile(folder,'result.mat'),'result');
 disp(summary);
 end

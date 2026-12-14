@@ -6,12 +6,12 @@ body{background:#f4f6f8;color:#182e42;font:16px/1.65 system-ui,sans-serif;margin
 *{box-sizing:border-box}body{max-width:1080px}header{background:#123147;color:#fff;padding:24px;border-radius:15px}header small,header a{color:#9fede1}header p{color:#e4eff6}h1{margin:5px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#142f40;color:#f0fbff;padding:15px;border-radius:8px;font:14px/1.6 monospace}h2{margin:2px 0 12px}nav{display:flex;gap:10px 24px;flex-wrap:wrap}a{overflow-wrap:anywhere;text-underline-offset:3px}td,th{vertical-align:top}th{background:#eff6f6}section{border:1px solid #e0e9ec}summary{cursor:pointer;color:#006957;font-weight:600}details{margin:12px 0}li{margin:5px 0}footer{color:#476278;font-size:14px;margin:16px 0}
 @media print{body{padding:0;background:white;font-size:10pt}header,pre{padding:6px;background:white;color:#122f40}header p,header small{color:#122f40}nav,button{display:none}section{margin:8px 0;padding:8px;break-inside:avoid}h1{font-size:20pt}td,th{padding:4px}pre{font-size:9pt}}
 </style></head><body>
-<header><small>HL-20　 /　 MATLAB &amp; SIMULINK　 /　 2026-12-13</small>
+<header><small>HL-20　 /　 MATLAB &amp; SIMULINK　 /　 2026-12-14</small>
 <h1>R2025a 起降仿真运行指南</h1>
 <p>三轮起落架 · 六自由度整机 · 独立运行包（不含原工程 C / SIL 工具链）</p>
-<nav><a href="HL20_R2025a/FlightMonitor.html">打开监控回放</a><a href="#live">实时监控</a><a href="#start">快速运行</a><a href="#port">移植与版本转换</a><a href="#checks">仿真结果</a><a href="#plot">交互曲线</a><a href="#help">排查问题</a></nav></header>
+<nav><a href="HL20_R2025a/FlightMonitor.html">打开监控回放</a><a href="#live">实时监控</a><a href="#start">快速运行</a><a href="#braking">独立防滑</a><a href="#port">移植与版本转换</a><a href="#checks">仿真结果</a><a href="#plot">交互曲线</a><a href="#help">排查问题</a></nav></header>
 <section id="start"><h2>01　快速运行</h2>
-<aside><b>模型格式为 R2025a。</b> 导出及隔离回归使用 Linux 版 MATLAB R2026a。本机没有 R2025a，尚未在目标版本中实测。</aside>
+<aside><b>模型格式为 R2025a。</b> Linux 上的 R2025a Update 1 已完成油气支柱整机起降仿真。新版默认配置的全步长起飞与降落记录中，原有 68 列逐值一致。R2026a Update 3 完成基线和半步长回归。</aside>
 <p>保留 <code>HL20_R2025a/</code> 整个目录和其中的 <code>private/</code>。建议使用新 MATLAB 会话，准备 Simulink、Aerospace Blockset 和 Aerospace Toolbox。模型含 MATLAB Function 块。无需加载原示例工程、连接 FlightGear 或生成 C 代码。</p>
 <pre>cd('~/work/hl-20/HL20_R2025a')
 result = run_hl20_r2025a();
@@ -34,7 +34,28 @@ trace = monitor_hl20("takeoff");  % 起飞，180 s</pre>
 <p>若已打开旧版同名模型，请先保存所需修改、关闭并重新加载。单段监控使用临时工况，返回 <code>trace</code> 表并保留模型窗口。再次运行批量脚本前请关闭模型。</p>
 <p><b>离线查看</b>　打开<a href="HL20_R2025a/FlightMonitor.html">交互回放页</a>，切换起飞或降落、变速播放、跳到接地或刹停、放大 6 秒时间窗。可载入新版批量脚本产生的 <code>landing.csv</code> 或 <code>takeoff.csv</code>，旧记录缺少离地间隙列。内置数据来自本次仿真。</p>
 <p>重心高度以跑道为基准，三轮间隙由机体姿态、轮位、收放角、地面和压缩量计算，按左主、右主、前轮排列。下沉率向下为正。降落结束时重心高度 1.278 m，三轮间隙均为零，WOW 均为 1。新增的三列为 <code>LeftGap_m</code>、<code>RightGap_m</code>、<code>NoseGap_m</code>。</p></section>
-<section id="port"><h2>02　移植与版本转换</h2>
+<section id="oleo"><h2>可选油气支柱与制动能量</h2>
+<p>油气支柱使用多变气体弹簧、方向相关的液压孔口阻尼和伸展止挡。默认支柱用于复现历史工况。两种配置均输出逐轮机械制动能量和滚阻能量。</p>
+<pre>result = run_hl20_r2025a(false,"oleo");
+trace = monitor_hl20("landing","oleo");</pre>
+<p>机体固定步长下已做主步长和半步长对比。油气支柱下的右主轮峰值约 75.94 kN，每个主轮制动器约吸收 25.8 MJ 机械能。参数采用工程估计，工业实测相关性需落震与测功机数据。</p>
+<p><a href="gear/VALIDATION.md">建模差距和验证方法</a>　<a href="HL20_R2025a/verification/oleo_drop.csv">虚拟落震数据</a>　<a href="HL20_R2025a/verification/oleo_summary.csv">油气支柱起降结果</a>　<a href="HL20_R2025a/verification/oleo_half.csv">半步长结果</a>　<a href="HL20_R2025a/verification/oleo_r2025a.csv">R2025a 仿真结果</a></p>
+</section><section id="braking"><h2>左右主轮独立防滑</h2>
+<p>第三个参数设为 <code>true</code> 开启防滑，默认关闭。轮载不足时卸压，接地后根据各自的滑移率调压，低速逐渐交回制动指令。前轮无刹车。模型使用理想参考地速，阀门时间常数和摩擦参数均为估计值。</p>
+<pre>result = run_hl20_r2025a(false,"oleo",true);
+trace = monitor_hl20("landing","oleo",true);
+plot(trace.Time_s,[trace.LeftBrakeTorque_Nm trace.RightBrakeTorque_Nm]/1000)
+xlabel('时间 (s)'), ylabel('可用制动力矩 (kN·m)')
+legend('左主轮','右主轮')</pre>
+<p><b>整机降落</b>　油气支柱、干燥跑道、最大制动指令 68%。启用防滑后，滑跑从 1307.87 m 增至 1315.33 m。地速高于 6 m/s 时，制动滑移率最高约 4%，未达到 5% 的减压阈值。新增的 100 ms 增压响应使初期制动力矩较小。<a href="HL20_R2025a/verification/anti_skid_half.csv">半步长复算</a>距离相差不到 1 mm。<a href="HL20_R2025a/verification/anti_skid_work.csv">逐轮复算数据</a></p>
+<p><b>独立台架</b>　固定姿态、无气动力，单主轮请求 13 kN·m。从 55 m/s 减至 0.5 m/s，比较同一附着条件下的距离。</p>
+<table><thead><tr><th>附着假设</th><th>直接制动</th><th>启用防滑</th></tr></thead>
+<tbody><tr><td>干燥</td><td>399.60 m</td><td>286.59 m</td></tr>
+<tr><td>低附着</td><td>1272.25 m</td><td>1010.68 m</td></tr>
+<tr><td>左低右高</td><td>608.22 m</td><td>444.62 m</td></tr></tbody></table>
+<aside><b>方向控制仍需验证。</b> 左低右高时，高速段峰值偏航力矩从 39.09 增至 50.67 kN·m。步长减半后峰值变化约 5.8%。台架约束了航向，表中距离不能用于推算实际跑道要求。</aside>
+<p><a href="HL20_R2025a/verification/anti_skid_r2025a.csv">防滑整机结果</a>　<a href="HL20_R2025a/verification/anti_skid_rig.csv">九组台架数据</a>　<a href="gear/compareHL20DropTest.m">落震试验比对程序</a>　<a href="gear/VALIDATION.md">输入格式与验证范围</a></p>
+</section><section id="port"><h2>02　移植与版本转换</h2>
 <table><tr><th>部分</th><th>具体改动</th></tr>
 <tr><td>整机</td><td>从官方 Vehicle 副本构建试验模型，保留气动表、地面效应、舵机、推力表和 ECEF 六自由度方程。角速率归一化分母增加 1 m/s 低速保护。</td></tr>
 <tr><td>三轮起落架</td><td>移植 eVTOL 轮胎、支柱、轮速、组合滑移、转向、制动与收放互锁，改用 HL-20 轮位和质量。通过 DCMbe 转换速度，向机体反馈合力和力矩，保留三轮承重、压缩量、轮速和展开角。</td></tr>

@@ -100,7 +100,7 @@ for j=1:3
     end
 end
 fn(g,'Three-wheel dynamics',[375 80 600 680],...
-    [fileread(which('hl20Reaction.m')) newline fileread(which('landingGearStep.m'))]);
+    [fileread(which('hl20Reaction.m')) newline fileread(which('landingGearStep.m')) newline fileread(which('hl20OleoForce.m')) newline fileread(which('hl20AntiSkid.m'))]);
 blk(g,'UnitDelay','State',[270 30 325 56],'InitialCondition','lgInitialState','SampleTime','lgStep');
 ln(g,'Three-wheel dynamics/1','State/1');ln(g,'State/1','Three-wheel dynamics/1');
 for j=2:8
@@ -131,7 +131,7 @@ if strcmp(name,'Test pilot')
     sizes={'1','1','1','1','1','1','[3 1]','[16 1]'};
     flag=4;
 else
-    sizes={'[7 3]','[6 1]','[3 1]','[3 1]','[3 1]','[3 1]','[10 3]'};
+    sizes={'[8 3]','[6 1]','[3 1]','[3 1]','[3 1]','[3 1]','[11 3]'};
     flag=3;
 end
 for x=find(obj,'-isa','Stateflow.Data','Scope','Output')'

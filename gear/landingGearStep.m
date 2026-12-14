@@ -1,4 +1,4 @@
-function [next, forceBody, momentBody, wheel] = landingGearStep( ...
+function [next, forceBody, momentBody, wheel, appliedBrake] = landingGearStep( ...
     state, clearance, dcmBodyToNed, velocityNed, ratesBody, ...
     brake, gearDown, steering, runwaySlope, runwayHeight, runwayRate, ...
     grip, gravityNed, dt, gear)
@@ -6,16 +6,19 @@ function [next, forceBody, momentBody, wheel] = landingGearStep( ...
 % clearance is CG height above the runway under the CG. Positive slope is
 % a rise toward north/east. runwayHeight is a per-wheel rise above the plane.
 % State rows: stroke, upward wheel velocity, spin, tread force (NED),
-% extension fraction. Positive spin corresponds to forward rolling.
+% extension fraction and optional brake pressure fraction. Positive spin corresponds to forward rolling.
 % wheel rows: tire normal load, force carried by the airframe (normal),
 % stroke, spin, longitudinal and lateral forces, slip ratio, slip angle,
 % tire deflection and weight on wheel.
 %#codegen
 
+assert(numel(grip)==2 || isequal(size(grip),[2 3]),'Expected shared or per-wheel grip.');
+gripByWheel=reshape(grip,2,[]);
 next = state;
 forceNed = zeros(3, 1);
 momentNed = zeros(3, 1);
 wheel = zeros(10, 3);
+appliedBrake = zeros(1,3);
 
 normal = [-runwaySlope(1); -runwaySlope(2); -1];
 normal = normal / norm(normal);
@@ -38,10 +41,11 @@ end
 
 for i = 1:3
     p = gear(:, i);
-    [next(:, i), force, moment, wheel(:, i)] = wheelStep( ...
+    wheelGrip = gripByWheel(:,min(i,size(gripByWheel,2)));
+    [next(:, i), force, moment, wheel(:, i), appliedBrake(i)] = wheelStep( ...
         state(:, i), p, command, brake(i), steering(i), ...
         dcmBodyToNed, normal, forward, right, clearance - runwayHeight(i), ...
-        runwayRate(i), centerVelocity, angularVelocity, grip, verticalGravity, dt);
+        runwayRate(i), centerVelocity, angularVelocity, wheelGrip, verticalGravity, dt);
     forceNed = forceNed + force;
     momentNed = momentNed + moment;
 end
@@ -50,7 +54,7 @@ forceBody = dcmBodyToNed.' * forceNed;
 momentBody = dcmBodyToNed.' * momentNed;
 end
 
-function [next, force, moment, wheel] = wheelStep( ...
+function [next, force, moment, wheel, brakeTorque] = wheelStep( ...
     state, p, command, brake, steering, rotation, n, forward, right, ...
     height, roadUpVelocity, cgVelocity, angularVelocity, grip, gravity, dt)
 
@@ -104,6 +108,11 @@ if strokeRate >= 0
 end
 strutLoad = max(0, p(10) * compression + p(11) * compression^2 ...
     + damping * strokeRate + p(14) * max(compression - p(15), 0)^2);
+if numel(p) >= 32 && p(30) > p(15)
+    [gasForce, hydraulicForce] = hl20OleoForce(compression, strokeRate, p);
+    strutLoad = max(0, gasForce + hydraulicForce ...
+        + p(14)*max(compression-p(15),0)^2);
+end
 
 next = state;
 next(7) = nextExtension;
@@ -122,6 +131,12 @@ else
     % Nominal total aircraft mass already includes the wheels. Restore their
     % weight here so the static load carried by the aircraft equals tire load.
     normalToBody = strutLoad + wheelMass * gravity;
+    if numel(p) >= 32 && p(30) > p(15) && stroke <= 0 && next(1) == 0
+        % The extended strut can carry preload through the mechanical stop.
+        % While the stop remains engaged, internal preload cancels and only
+        % the external tire load is transmitted to the aircraft.
+        normalToBody = tireLoad;
+    end
 end
 
 % Incremental elastic tread with rolling relaxation and combined-slip
@@ -146,7 +161,12 @@ next(4:6) = longitudinal * treadForce(1) + lateral * treadForce(2);
 % Ground torque spins the wheel up. Brake and rolling-resistance torques
 % oppose rotation. The bounded impulse permits holding a stopped wheel
 % without integrating across zero or imposing a spurious reverse spin.
-brakeTorque = p(22) * min(max(brake, 0), 1);
+brakeRatio = min(max(brake, 0), 1);
+if numel(state) >= 8 && numel(p) >= 39 && p(33) > 0 && p(22) > 0
+    [brakeRatio,next(8)] = hl20AntiSkid(state(8),brakeRatio,tireLoad, ...
+        speed,rLoaded*spin,dt,p);
+end
+brakeTorque = p(22) * brakeRatio;
 rollingTorque = p(21) * tireLoad * rLoaded;
 freeSpin = spin - dt * rLoaded * treadForce(1) / wheelInertia;
 next(3) = sign(freeSpin) * max(abs(freeSpin) ...

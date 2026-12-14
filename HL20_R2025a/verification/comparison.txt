@@ -15,3 +15,21 @@ Flight Monitor update, R2026a Linux:
 Main step comparison covers all 59 pre-existing columns. 3 new clearance columns checked for finite values, nonnegative gaps and zero gap while loaded.
 Landing end CG height 1.2778 m, L/R/N gaps 0/0/0 m.
 Half step summary identical to previous half-step CSV.
+
+Oleo strut and brake work update
+ccab70385ead5b873313c526191597ea42b03e6ba2d08dde7b6919eb94f85286  HL20_R2025a/hl20_runway_2025a.slx
+R2026a Update 3: PASS baseline and oleo takeoff/landing at 1/1200 s.
+Baseline 100 Hz, prior 59 columns: 18001 takeoff and 4001 landing rows match exactly.
+R2026a Update 3: PASS oleo takeoff/landing at 1/2400 s.
+R2025a Update 1: PASS oleo takeoff/landing at 1/1200 s.
+Largest absolute oleo summary difference across MATLAB releases: 0
+
+Individual main wheel anti-skid update, MATLAB R2025a Linux
+3cfa969493af2139df3452d9bd2b9554739377017df983a6e061aac9bc5c1810  HL20_R2025a/hl20_runway_2025a.slx
+PASS baseline full-rate MAT comparison against prior release, all pre-existing columns identical
+PASS takeoff.mat 216001 x 68
+PASS landing.mat 48001 x 68
+PASS oleo + anti-skid takeoff and landing at 1/1200 s, monitor landing at 1/1200 and 1/2400 s.
+PASS dry landing brake buildup reconstruction at native sample rate.
+PASS 9 braking rig runs, 4 sink speeds at two steps, 4 synthetic trace comparison tests.
+Physical test correlation pending independent data.
