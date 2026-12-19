@@ -22,6 +22,8 @@ result = run_hl20_r2025a();                         % 基线起飞与降落
 | `run_hl20_steering(mode,targetEast,enabled,halfStep)` | 正北跑道，横向目标 −2 至 +2 m，右正左负。第三项默认开启跟踪，第四项默认不减半步长。返回事件指标与全步长记录。 |
 | `run_hl20_directional(surface,coordinated,halfStep)` | 返回降落指标与全步长记录。路面可选 `leftLow`、`rightLow`、`dry`、`low`。第二项控制方向协调，第三项设为 `true` 可将步长减半。 |
 
+[轻触与卸载修正](HL20_R2025a.html#contact) 统一两种支柱在伸展止挡上的传力。三轮各压入 0.1 mm 时，默认模型向机体传递的支撑力从 2501.55 N 修正为 550 N。制动转向辅助现按当步前轮载荷和展开比例判断是否允许介入。在工程根目录执行 `addpath('tests')`、`verifyHL20ContactLimits()` 和 `verifyHL20ContactModel()` 可分别复测内核和发布模型。
+
 [滑跑转向与曲线](HL20_R2025a.html#steering) 使用承重前轮控制起飞和降落滑跑。干燥静风下开启中线跟踪，离地时横向偏移从 4.555 m 减至 0.013 m，刹停时从 −0.200 m 变为 +0.001 m。转向会增加前轮侧向力。[10 组整机试验](HL20_R2025a/verification/steering.csv) 包含关闭跟踪、左右偏移、中线及步长减半对比。在根目录执行 `addpath('tests')` 和 `verifyHL20Steering()` 可完整复测。
 
 [接地与收轮保护](HL20_R2025a.html#interlock) 在任一轮触地时禁止三条支腿收起。R2025a 下的 [36 组单轮承重试验](HL20_R2025a/verification/retraction_interlock.csv) 均阻止了误收轮。可在工程根目录执行 `addpath('tests')`、`verifyHL20Interlock()` 和 `verifyHL20GroundCommand()` 复测。互锁使用仿真几何与行程，未模拟真实上下锁机构。
@@ -56,7 +58,7 @@ refined = verify_hl20_step(result.RunFolder);  % 可选，步长减半复测
 - `result.RunFolder` 包含 `hl20_runway.slx`、原步长 1/1200 s 的两份 MAT 全量记录、100 Hz CSV、汇总及通过后的清单。半步长测试另写 `half_step.csv`。手动查看时先执行 `openProject(fullfile(pwd,'models','asbhl20'))`，再用 `open_system(result.ModelFile)`。默认起飞 180 s。降落将模型工作区的 `scenario` 改为 2，同时把停止时间改为 40 s。
 - 当前验证仅覆盖这两个试验片段。未验证原示例自动驾驶与导航、完整连续航程、持续爬升、机尾擦地、实际跑道适用性或新增模型的 C / SIL 等价性。下文的原示例报告仅对应官方起落架。
 
-本次两段测试均通过。起飞离地时刻 172.559 s，水平速度 104.29 m/s，滑跑 13,201.72 m，180 s 时高度 15.88 m。降落主轮接地时刻 6.120 s，下沉率 1.74 m/s，滑跑 1,307.77 m，30.725 s 时速度降至 0.1 m/s 以下。**起飞需要约 13.2 km 的理想跑道，离地后仍在减速。** 详情见 [起降曲线](hl20_runway.html) · [整机模型](out/runway/tpa55d2d1b_aea3_4908_a0a6_61f540c542c7/hl20_runway.slx) · [汇总](out/runway/tpa55d2d1b_aea3_4908_a0a6_61f540c542c7/summary.csv)。
+以下为 R2026a 源工程原始试验记录。修正伸展止挡后的结果见 [R2025a 复测](HL20_R2025a.html#checks)。原试验起飞离地时刻 172.559 s，水平速度 104.29 m/s，滑跑 13,201.72 m，180 s 时高度 15.88 m。降落主轮接地时刻 6.120 s，下沉率 1.74 m/s，滑跑 1,307.77 m，30.725 s 时速度降至 0.1 m/s 以下。**起飞需要约 13.2 km 的理想跑道，离地后仍在减速。** 详情见 [起降曲线](hl20_runway.html) · [整机模型](out/runway/tpa55d2d1b_aea3_4908_a0a6_61f540c542c7/hl20_runway.slx) · [汇总](out/runway/tpa55d2d1b_aea3_4908_a0a6_61f540c542c7/summary.csv)。
 
 步长减半复测通过。两段关键事件时刻最大差异为 0.417 ms，三轮峰值载荷最大相对差异为 0.133%。 [复测日志](out/runway/tpa55d2d1b_aea3_4908_a0a6_61f540c542c7/step.log)
 

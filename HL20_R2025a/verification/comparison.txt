@@ -65,3 +65,11 @@ PASS nominal takeoff, landing and coordinated leftLow traces identical to refere
 PASS steering rig at 1200 and 2400 Hz, 36 interlock cases, CSV validation and five negative tests.
 For the +2 m target, halving the step changed lateral position at liftoff and stop by less than 0.01 mm.
 Peak nose lateral force increased from 1.81 to 12.07 kN in the +2 m landing. No hardware correlation.
+
+Extension stop and unloaded steering | Linux MATLAB R2025a | reference 5b44fef
+140f0d86ad309e62be4ea2f5ff80f881cb529c7248267e0e90d42c0bd678703c  HL20_R2025a/hl20_runway_2025a.slx
+PASS extension stop at 24 light-contact points, 6 release tests and 21 brake steering cases across 1200, 2400 and 4800 Hz.
+PASS released SLX at 0.1 mm static tire deflection: support 550.01 N, pitch moment 65.001 Nm, followed by compression.
+PASS default takeoff and landing at 1200 and 2400 Hz. Held-stop residuals above tolerance went from 28 and 3 wheel samples at 1200 Hz to zero at both rates.
+PASS all seven coordinated directional traces and the two +2 m steering runs unchanged at every step.
+PASS steering rig, 36 interlock cases, ground retraction command test, eight drop runs and four drop correlation unit tests.

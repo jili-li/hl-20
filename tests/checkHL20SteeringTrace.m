@@ -1,5 +1,6 @@
 function s=checkHL20SteeringTrace(s,x)
 % Check every integration sample, including transitions between air and ground.
+checkHL20ContactTrace(x);
 assert(height(x)==round(x.Time_s(end)/s.Step_s)+1);
 assert(max(abs(diff(x.Time_s)-s.Step_s))<1e-9);
 assert(~any(x.RetractRejected) && all(x.NoseBrakeTorque_Nm==0));

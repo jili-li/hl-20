@@ -92,13 +92,15 @@ if size(gear,1)>=43 && size(state,1)>=8 && gear(40,1)>0
         % Ground track relative to body plus yaw damping, directional
         % feedback and a feedforward term for differential brake torque.
         desired = 0;
-        engage = brake(1)>0 && brake(2)>0 && state(1,3)>0 && v>3;
+        % Brake assist and tracking share the same current contact gate.
+        % A compressed strut can persist briefly after the tire unloads.
+        loadN = normalLoad(max(-gap(3),0),state(2,3),normal(3),runwayRate(3),gear(:,3));
+        noseReady = state(7,3)>=.999 && loadN>gear(27,3) && blend>0;
+        engage = noseReady && brake(1)>0 && brake(2)>0 && state(1,3)>0;
         eastRef = 0;
         yawRef = 0;
         if trackEast
-            % Use the current tire load, including unloading on rebound.
-            loadN = normalLoad(max(-gap(3),0),state(2,3),normal(3),runwayRate(3),gear(:,3));
-            engage = state(7,3)>=.999 && loadN>gear(27,3) && blend>0;
+            engage = noseReady;
             eastRef = min(gear(56,1),max(-gear(56,1),gear(55,1)*(gear(54,1)-east)));
             yawRef = atan2(eastRef,max(v,gear(37,1)));
         end
@@ -215,10 +217,10 @@ else
     % Nominal total aircraft mass already includes the wheels. Restore their
     % weight here so the static load carried by the aircraft equals tire load.
     normalToBody = strutLoad + wheelMass * gravity;
-    if numel(p) >= 32 && p(30) > p(15) && stroke <= 0 && next(1) == 0
-        % The extended strut can carry preload through the mechanical stop.
-        % While the stop remains engaged, internal preload cancels and only
-        % the external tire load is transmitted to the aircraft.
+    if stroke <= 0 && next(1) == 0
+        % Both strut models have an extension stop. While it stays engaged,
+        % its reaction cancels the internal forces, including wheel weight
+        % compensation. Only the external tire load remains.
         normalToBody = tireLoad;
     end
 end
