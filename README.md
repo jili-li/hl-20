@@ -9,6 +9,8 @@
 ```matlab
 cd HL20_R2025a
 result = run_hl20_r2025a();                         % 基线起飞与降落
+[takeoff,t] = run_hl20_steering("takeoff",0);     % 起飞保持中线
+[landing,l] = run_hl20_steering("landing",-2);    % 降落滑跑左移 2 m
 [stats,x] = run_hl20_directional("leftLow",true);  % 左侧低附着，协调制动与转向
 [ref,y] = run_hl20_directional("leftLow",false);   % 独立防滑对照
 ```
@@ -17,7 +19,10 @@ result = run_hl20_r2025a();                         % 基线起飞与降落
 |---|---|
 | `result = run_hl20_r2025a(false,"oleo",true)` | 油气支柱与独立防滑。起降记录写入 `result.RunFolder`。 |
 | `monitor_hl20("landing","oleo",true)` | 监控单次降落。运行后模型保持打开，切换到其他入口前先关闭。 |
+| `run_hl20_steering(mode,targetEast,enabled,halfStep)` | 正北跑道，横向目标 −2 至 +2 m，右正左负。第三项默认开启跟踪，第四项默认不减半步长。返回事件指标与全步长记录。 |
 | `run_hl20_directional(surface,coordinated,halfStep)` | 返回降落指标与全步长记录。路面可选 `leftLow`、`rightLow`、`dry`、`low`。第二项控制方向协调，第三项设为 `true` 可将步长减半。 |
+
+[滑跑转向与曲线](HL20_R2025a.html#steering) 使用承重前轮控制起飞和降落滑跑。干燥静风下开启中线跟踪，离地时横向偏移从 4.555 m 减至 0.013 m，刹停时从 −0.200 m 变为 +0.001 m。转向会增加前轮侧向力。[10 组整机试验](HL20_R2025a/verification/steering.csv) 包含关闭跟踪、左右偏移、中线及步长减半对比。在根目录执行 `addpath('tests')` 和 `verifyHL20Steering()` 可完整复测。
 
 [接地与收轮保护](HL20_R2025a.html#interlock) 在任一轮触地时禁止三条支腿收起。R2025a 下的 [36 组单轮承重试验](HL20_R2025a/verification/retraction_interlock.csv) 均阻止了误收轮。可在工程根目录执行 `addpath('tests')`、`verifyHL20Interlock()` 和 `verifyHL20GroundCommand()` 复测。互锁使用仿真几何与行程，未模拟真实上下锁机构。
 

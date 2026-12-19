@@ -131,7 +131,7 @@ if strcmp(name,'Test pilot')
     sizes={'1','1','1','1','1','1','[3 1]','[16 1]'};
     flag=4;
 else
-    sizes={'[11 3]','[6 1]','[3 1]','[3 1]','[3 1]','[3 1]','[13 3]'};
+    sizes={'[12 3]','[6 1]','[3 1]','[3 1]','[3 1]','[3 1]','[13 3]'};
     flag=3;
 end
 for x=find(obj,'-isa','Stateflow.Data','Scope','Output')'

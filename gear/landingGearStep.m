@@ -9,6 +9,7 @@ function [next, forceBody, momentBody, wheel, appliedBrake, interlock] = landing
 % extension fraction and optional brake pressure fraction. Row 9 stores steering assist (rad). Positive spin corresponds to forward rolling.
 % Row 10 stores time remaining on each contact hold (s). Row 11 column 1
 % latches a rejected retract request until DOWN is selected.
+% Row 12 stores east displacement, last east velocity and sample-valid flag.
 % interlock: retraction inhibited, command rejected, longest hold (s).
 % wheel rows: tire normal load, force carried by the airframe (normal),
 % stroke, spin, longitudinal and lateral forces, slip ratio, slip angle,
@@ -70,6 +71,13 @@ end
 % removes pressure authority. Per-wheel anti-skid retains release priority.
 ceiling = ones(3,1);
 assist=0;
+trackEast = size(gear,1)>=56;
+east = 0;
+if trackEast
+    assert(size(state,1)>=12,'Steering requires position memory.');
+    % Trapezoidal integration at the CG, including the airborne approach.
+    east = state(12,1) + state(12,3)*dt*(state(12,2)+centerVelocity(2))/2;
+end
 if size(gear,1)>=43 && size(state,1)>=8 && gear(40,1)>0
     v = dot(centerVelocity,forward);
     blend = min(1,max(0,(v-gear(36,1))/(gear(37,1)-gear(36,1))));
@@ -84,10 +92,20 @@ if size(gear,1)>=43 && size(state,1)>=8 && gear(40,1)>0
         % Ground track relative to body plus yaw damping, directional
         % feedback and a feedforward term for differential brake torque.
         desired = 0;
-        if brake(1)>0 && brake(2)>0 && state(1,3)>0 && v>3
+        engage = brake(1)>0 && brake(2)>0 && state(1,3)>0 && v>3;
+        eastRef = 0;
+        yawRef = 0;
+        if trackEast
+            % Use the current tire load, including unloading on rebound.
+            loadN = normalLoad(max(-gap(3),0),state(2,3),normal(3),runwayRate(3),gear(:,3));
+            engage = state(7,3)>=.999 && loadN>gear(27,3) && blend>0;
+            eastRef = min(gear(56,1),max(-gear(56,1),gear(55,1)*(gear(54,1)-east)));
+            yawRef = atan2(eastRef,max(v,gear(37,1)));
+        end
+        if engage
             drift=atan2(dot(centerVelocity,right),v);
-            desired = blend*(drift - gear(44,1)*heading ...
-                - gear(45,1)*angularVelocity(3) - gear(46,1)*centerVelocity(2) ...
+            desired = blend*(drift - gear(44,1)*(heading-yawRef) ...
+                - gear(45,1)*angularVelocity(3) - gear(46,1)*(centerVelocity(2)-eastRef) ...
                 - gear(47,1)*(state(8,2)-state(8,1)));
         end
         target=min(gear(48,1),max(-gear(48,1),desired));
@@ -109,6 +127,9 @@ for i = 1:3
     momentNed = momentNed + moment;
 end
 
+if trackEast
+    next(12,:)=[east centerVelocity(2) 1];
+end
 if size(state,1)>=9
     next(9,3)=assist;
 end
@@ -160,11 +181,7 @@ rollingSpeed = max(abs(speed), abs(rLoaded * spin));
 slipRatio = relativeSpeed / max(rollingSpeed, 0.25);
 slipAngle = atan2(sideSpeed, max(abs(speed), 0.25));
 
-% Unilateral tire contact. The damping ramp avoids a finite damping impulse
-% at zero compression. The compression rate is the inertial wheel velocity.
-dampingEngagement = min(deflection / 0.005, 1);
-tireLoad = max(0, p(16) * deflection ...
-    - p(17) * dampingEngagement * (wheelUpVelocity + n(3) * roadUpVelocity));
+tireLoad = normalLoad(deflection,wheelUpVelocity,n(3),roadUpVelocity,p);
 
 % Progressive spring with separate compression and rebound damping and a
 % quadratic bump stop beyond nominal travel.
@@ -254,4 +271,12 @@ moment = cross(patch, force) + lateral * wheelInertia * spinAcceleration;
 
 wheel = [tireLoad; normalToBody; stroke; spin; treadForce; ...
     slipRatio; slipAngle; deflection; double(tireLoad > p(27))];
+end
+
+function tireLoad = normalLoad(deflection,wheelUpVelocity,normalZ,roadUpVelocity,p)
+% Unilateral tire contact. The damping ramp avoids a finite damping impulse
+% at zero compression. The compression rate is the inertial wheel velocity.
+dampingEngagement = min(deflection / 0.005, 1);
+tireLoad = max(0, p(16) * deflection ...
+    - p(17) * dampingEngagement * (wheelUpVelocity + normalZ * roadUpVelocity));
 end

@@ -57,3 +57,11 @@ PASS ground UP selection for the first 0.10 s of a 0.50 s takeoff simulation. Mi
 PASS contact hold, recontact, timer boundary, cross slopes, residual compression, asymmetric extension and rejection reset.
 PASS default takeoff and landing and 11 directional runs. All 72 pre-existing trace columns identical at every integration step.
 PASS drop rig, prediction, anti-skid, coordination, drop correlation and directional checks.
+
+Runway tracking | Linux MATLAB R2025a | reference 048b998
+d46f2fd8aad6ae87652577875e7cdaa2dd57cfb3be4a253c391282c08509daee  HL20_R2025a/hl20_runway_2025a.slx
+PASS 10 full-aircraft runs and full-rate steering checks on dry pavement. See steering.csv.
+PASS nominal takeoff, landing and coordinated leftLow traces identical to reference at every integration step.
+PASS steering rig at 1200 and 2400 Hz, 36 interlock cases, CSV validation and five negative tests.
+For the +2 m target, halving the step changed lateral position at liftoff and stop by less than 0.01 mm.
+Peak nose lateral force increased from 1.81 to 12.07 kN in the +2 m landing. No hardware correlation.
